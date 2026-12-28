@@ -189,3 +189,91 @@ nav button.active{background:linear-gradient(135deg,var(--green),var(--green2));
 #editingNote{font-weight:800;color:#9a3412;background:#ffedd5;border-radius:10px;padding:8px 11px}
 #cancelEdit{flex:0 0 auto;margin-top:12px;min-height:52px}
 @media(max-width:700px){.menu-row-actions{width:100%}.menu-row-actions button{flex:1}}
+
+/* v12 anti-overlap audit — cards/buttons must never sit on each other.
+   Root causes found: fixed 110px menu-card height (portion chips spilled
+   onto the next card), flex/grid children without min-width:0 (inputs and
+   long words forced boxes wider than their column), nowrap pills/labels,
+   sticky cart under the sticky nav, pulsing scale on Free Table. */
+img,svg,video{max-width:100%}
+button,input,select,textarea{max-width:100%;min-width:0}
+label input,label select,label textarea{width:100%}
+.grid,.menu-grid,.stats,.order-layout,.report-cols,.settings-grid,.form-grid,.account-cards,.pay{align-items:start}
+.grid>*,.menu-grid>*,.stats>*,.report-cols>*,.settings-grid>*,.form-grid>*,.account-cards>*,.pay>*,.row>*,.menu-row>*,.staff-row>*,.audit-row>*,.rest-row>*,.cart-line>*{min-width:0}
+.card,.table-card,.kot,.cart,.stat,.menu-item,.account-card,.login-card{overflow-wrap:anywhere}
+.menu-item{height:auto;min-height:110px;display:flex;flex-direction:column;gap:2px}
+.menu-item .portion-row{margin-top:auto;padding-top:8px}
+.portion-chip{white-space:normal;overflow-wrap:anywhere}
+.row>*{flex:1 1 0}
+header{flex-wrap:wrap;gap:8px}
+header>div:first-child{flex:1 1 180px;min-width:0}
+.head-actions{flex-wrap:wrap;justify-content:flex-end}
+nav button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cart{top:84px;max-height:calc(100dvh - 100px);overflow-y:auto}
+.status-pill{white-space:normal;text-align:center}
+.table-top{flex-wrap:wrap}
+.table-amount{flex-wrap:wrap;gap:2px 8px}
+.free-table-btn.highlight{animation:none;outline:3px solid #bbf7d0;outline-offset:2px}
+.audit-row{flex-wrap:wrap}
+.cart-line{align-items:center}
+.qty{display:flex;gap:4px;flex:none;align-items:center}
+.menu-row{flex-wrap:wrap}
+#toast{z-index:60;max-width:min(92vw,560px);text-align:center}
+#loginOverlay{overflow-y:auto}
+.login-card{max-height:calc(100dvh - 32px);overflow-y:auto;margin:auto}
+@media(max-width:1100px){.order-layout{grid-template-columns:1fr 330px}}
+@media(max-width:860px){.cart{max-height:none;overflow:visible}}
+@media(max-width:700px){
+ .row>*{flex:1 1 44%}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .portions-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pay{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .card-head-row input{min-width:0;flex:1 1 140px}
+ #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+@media(max-width:380px){
+ .grid,.menu-grid{grid-template-columns:minmax(0,1fr)}
+ .portions-grid{grid-template-columns:minmax(0,1fr)}
+ .form-grid label:first-child{grid-column:auto}
+ .form-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+/* v12 futuristic premium restaurant design — glass, gradient, glow.
+   Layout rules above stay untouched: no fixed heights, min-width:0 grids. */
+:root{--glass:#ffffffd9;--glass-line:#ffffff;--deep:#0b2e1f;--gold:#f5b942;--ember:#ff6b35}
+body{background:radial-gradient(1000px 500px at 90% -120px,#f59e0b33,transparent 60%),radial-gradient(900px 520px at -10% 10%,#16a34a2e,transparent 55%),linear-gradient(155deg,#fff8ec,#eefbf2 55%,#e6f7ee)}
+header{background:linear-gradient(100deg,#1a0e04,#5b2108 38%,#0b2e1f 78%,#14532d);border-bottom:2px solid #f5b94266;box-shadow:0 14px 34px #0b2e1f38}
+header h1{text-shadow:0 2px 14px #f5b94255}
+.staff-chip{background:#ffffff26;border:1px solid #ffffff40;backdrop-filter:blur(8px)}
+.head-actions button{background:#ffffff1f;color:#fff;border-color:#ffffff45;backdrop-filter:blur(8px)}
+.head-actions button:hover{background:#ffffff38}
+nav{background:#fffffff2;backdrop-filter:blur(14px);box-shadow:0 10px 30px #0b2e1f14}
+nav button{transition:background .15s,color .15s}
+nav button:hover{background:#fef3c7}
+nav button.active{background:linear-gradient(135deg,#0b2e1f,#16a34a 70%,#22c55e);box-shadow:0 10px 22px #16a34a44,inset 0 1px 0 #ffffff55}
+.card,.cart,.kot,.menu-item,.table-card{background:linear-gradient(165deg,#ffffff,#fffdf6);border:1px solid #f3e7d3;box-shadow:0 14px 34px #7c2d1216,inset 0 1px 0 #fff;border-radius:22px}
+.section-head h2{background:linear-gradient(92deg,#7c2d12,#b45309 45%,#14532d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat{border:1px solid #ffffff33;box-shadow:0 14px 28px #0b2e1f2e,inset 0 1px 0 #ffffff44;border-radius:18px}
+button{transition:transform .1s,box-shadow .15s,background .15s}
+button:active{transform:scale(.985)}
+.primary{background:linear-gradient(135deg,#16a34a,#15803d 60%,#166534);border-color:#15803d;box-shadow:0 10px 22px #16a34a3d,inset 0 1px 0 #ffffff55}
+input,select,textarea{background:#fffefb;border-color:#e5d9c3}
+input:focus,select:focus,textarea:focus{outline:2px solid #f5b94288;outline-offset:1px;border-color:#f59e0b}
+.chip.active{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:0 8px 18px #f59e0b44}
+.table-card.free{background:linear-gradient(160deg,#ecfdf5,#ffffff);border-color:#34d399}
+.table-card.busy{background:linear-gradient(160deg,#fff1f2,#ffffff);border-color:#fb7185}
+.table-card.served{background:linear-gradient(160deg,#fef3c7,#fffbeb);border-color:#f59e0b;box-shadow:0 16px 32px #f59e0b30}
+.menu-item{border-top:4px solid transparent;background:linear-gradient(#ffffff,#fffdf6) padding-box,linear-gradient(90deg,#f59e0b,#ea580c,#16a34a) border-box}
+.price{color:#c2410c;font-weight:900}
+.portion-chip.default{background:linear-gradient(135deg,#16a34a,#15803d)}
+#loginOverlay{background:radial-gradient(800px 480px at 85% -80px,#f59e0b55,transparent 60%),radial-gradient(700px 460px at 0% 110%,#16a34a55,transparent 55%),linear-gradient(155deg,#1a0e04,#5b2108 45%,#0b2e1f)}
+.login-card{background:linear-gradient(170deg,#ffffff,#fff8ec);border:1px solid #ffffff;box-shadow:0 30px 70px #00000066,inset 0 1px 0 #fff;border-radius:28px}
+#toast{background:linear-gradient(135deg,#0b2e1f,#166534);box-shadow:0 14px 30px #0b2e1f55;border:1px solid #ffffff33}
+.member-banner{background:linear-gradient(90deg,#fffbeb,#fef3c7);box-shadow:0 8px 20px #f59e0b22}
+@media(max-width:700px){
+ nav{background:#fffffff5;border:1px solid #f3e7d3;box-shadow:0 16px 38px #0b2e1f30}
+ .card,.cart,.kot{border-radius:18px}
+}

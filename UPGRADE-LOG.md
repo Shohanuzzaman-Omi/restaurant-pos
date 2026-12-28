@@ -87,3 +87,11 @@ Separate from Super Shop POS: separate repo, separate storage key `restaurant_po
 - Cache-bust v11, service worker `restaurant-pos-v11`.
 - Tests: 202 Node checks pass + 10 DOM-stub checks simulating browser select-rebuild behaviour (pick Table 2 → add → dropdown stays 2 → KOT on Table 2; Table 5 order separate; Table 3/4 parked carts isolated and restored; dropdown switch binds empty cart).
 - Publish: pending browser upload. Files: index.html, app.js, sw.js, tests/test.js, UPGRADE-LOG.md. Super Shop POS untouched.
+
+## v12 — 2026-12-28 — Anti-overlap audit + futuristic premium design
+- Omi reported many cards/buttons/boxes still overlapping. Root causes: fixed 110px menu-card height (portion chips spilled onto the next card), flex/grid children without min-width:0 (inputs/long words forced boxes wider than their column), nowrap pills, sticky cart sliding under the sticky nav, pulsing scale on the Free Table button.
+- Fix layer (all screens: tables, order, kitchen, menu, reports, settings, backend, login): menu cards height:auto and grow with content; every control max-width:100%/min-width:0; all grid/flex children min-width:0; mobile grids repeat(2,minmax(0,1fr)), single column under 380px; header wraps; nav buttons ellipsis; sticky cart top:84px with internal scroll; Free Table highlight is now a static glow ring (no scale); toast z-index 60 capped width above nav; login card scrolls within viewport on every size.
+- Futuristic premium restaurant design: glass/blur nav and header actions, deep-green + ember + gold gradients, gradient section titles, glass cards with soft shadows, gradient primary buttons/chips, focus glow on inputs, gradient-bordered menu cards, premium login backdrop. Simple organized layout unchanged; no new options.
+- Cache-bust v12, service worker `restaurant-pos-v12`; backend.html references bumped to v12 too.
+- Tests: 210 Node checks pass (8 new anti-overlap assertions). Narrow-phone pixel layout still needs Omi's phone confirm after publish (no viewport emulation here).
+- Publish: pending browser upload. Files: index.html, backend.html, styles.css, sw.js, tests/test.js, UPGRADE-LOG.md. Super Shop POS untouched.
