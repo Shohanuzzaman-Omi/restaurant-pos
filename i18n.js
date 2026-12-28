@@ -45,7 +45,11 @@ en: {
   cashierOnly:'Cashier, manager or owner only', paidLess:'Paid less than total',
   billPaidChange:'Bill paid · Change ', namePrice:'Name + price', saved:'Saved',
   resetConfirm:'Reset demo? All staff, orders and menu will be cleared.',
-  resetDone:'Demo reset. Create the owner account again.'
+  resetDone:'Demo reset. Create the owner account again.',
+  discount:'Discount', percent:'% Percent', amountTk:'৳ Amount',
+  maxDiscountPct:'Cashier max discount %', totalDiscount:'Total discount',
+  discountLimit:'Cashier limit: up to ', discountCapped:'Discount capped at your limit',
+  change:'Change', due:'Due'
 },
 bn: {
   appTagline:'রেস্টুরেন্ট POS', lock:'🔒 লক', install:'📲 ইনস্টল',
@@ -90,6 +94,10 @@ bn: {
   cashierOnly:'শুধু ক্যাশিয়ার, ম্যানেজার বা মালিকের জন্য', paidLess:'পরিশোধ মোটের চেয়ে কম',
   billPaidChange:'বিল পরিশোধ হয়েছে · ফেরত ', namePrice:'নাম + দাম দিন', saved:'সেভ হয়েছে',
   resetConfirm:'ডেমো রিসেট করবেন? সব স্টাফ, অর্ডার ও মেনু মুছে যাবে।',
-  resetDone:'ডেমো রিসেট হয়েছে। আবার মালিকের অ্যাকাউন্ট তৈরি করুন।'
+  resetDone:'ডেমো রিসেট হয়েছে। আবার মালিকের অ্যাকাউন্ট তৈরি করুন।',
+  discount:'ডিসকাউন্ট', percent:'% শতাংশ', amountTk:'৳ টাকা',
+  maxDiscountPct:'ক্যাশিয়ারের সর্বোচ্চ ডিসকাউন্ট %', totalDiscount:'মোট ডিসকাউন্ট',
+  discountLimit:'ক্যাশিয়ারের সীমা: সর্বোচ্চ ', discountCapped:'ডিসকাউন্ট আপনার সীমায় আটকে দেওয়া হয়েছে',
+  change:'ফেরত', due:'বাকি'
 }};
 if (typeof module !== 'undefined') module.exports = { I18N };
