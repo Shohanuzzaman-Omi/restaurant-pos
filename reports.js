@@ -13,7 +13,7 @@ function filterOrders(orders,mode,anchor){
 function summarize(orders){
   const paid=(orders||[]).filter(o=>o.status==='paid');
   const sum=f=>paid.reduce((a,o)=>a+(f(o)||0),0);
-  return{orders:(orders||[]).length,paidCount:paid.length,unpaidCount:(orders||[]).length-paid.length,
+  return{orders:(orders||[]).length,paidCount:paid.length,unpaidCount:(orders||[]).filter(o=>o.status!=='paid'&&o.status!=='closed').length,
     sales:sum(o=>o.total),subtotal:sum(o=>o.sub),discount:sum(o=>o.discount),vat:sum(o=>o.vat),service:sum(o=>o.service),
     avgBill:paid.length?sum(o=>o.total)/paid.length:0};
 }

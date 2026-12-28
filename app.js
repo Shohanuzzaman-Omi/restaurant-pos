@@ -26,7 +26,8 @@ function renderTotals(){const ct=totals(S.cart);$('cartTotals').innerHTML=`${t('
  const paid=+$('paidAmt').value;const cd=changeDue(ct.total,paid);
  $('payHint').textContent=paid>0?(cd.due>0?t('due')+' '+money(cd.due):t('change')+' '+money(cd.change)):''}
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
-function tableState(n){const o=S.orders.find(o=>o.table==n&&o.status!=='paid');return o?o.status:'free'}
+const openOrder=n=>S.orders.find(o=>o.table==n&&o.status!=='paid'&&o.status!=='closed');
+function tableState(n){const o=openOrder(n);return o?o.status:'free'}
 
 // ---- Security: staff PIN login + roles (run 1) ----
 // Three account types only (accounts.js): Owner / Billing / Kitchen.
@@ -82,7 +83,7 @@ function render(){ $('shopName').textContent=S.settings.name;
  if(tenantCode!==DEMO_CODE&&loginRestaurant){const ms=membershipStatus(loginRestaurant);mb.hidden=false;mb.textContent=(ms==='grace'?t('graceWarning')+' ':'')+t('membershipUntil')+new Date(loginRestaurant.expiresAt).toLocaleDateString()}else mb.hidden=true;
  const busy=[...Array(S.settings.tables)].filter((_,i)=>tableState(i+1)!=='free').length;
  $('tableStats').innerHTML=`<div class="stat"><b>${S.settings.tables-busy}</b>${t('freeTables')}</div><div class="stat"><b>${busy}</b>${t('busy')}</div><div class="stat"><b>${S.orders.filter(o=>o.status==='kitchen').length}</b>${t('inKitchen')}</div><div class="stat"><b>${money(S.orders.filter(o=>o.status==='paid').reduce((a,o)=>a+o.total,0))}</b>${t('sales')}</div>`;
- $('tableGrid').innerHTML=[...Array(S.settings.tables)].map((_,i)=>{const n=i+1,st=tableState(n),o=S.orders.find(o=>o.table==n&&o.status!=='paid');return `<div class="table-card ${st==='free'?'free':st==='ready'?'ready':'busy'}" onclick="pickTable(${n})"><h3>🪑 ${t('table')} ${n}</h3><p>${st==='free'?t('free'):st==='ready'?t('readyServe'):'👨‍🍳 '+statusLabel(st)}</p>${o?`<b>${money(o.total)}</b> · ${o.items.reduce((a,i)=>a+i.qty,0)} ${t('items')}`:''}</div>`}).join('');
+ $('tableGrid').innerHTML=[...Array(S.settings.tables)].map((_,i)=>{const n=i+1,st=tableState(n),o=openOrder(n);const served=st==='served';return `<div class="table-card ${st==='free'?'free':served?'served':st==='ready'?'ready':'busy'}" onclick="pickTable(${n})"><div class="table-top"><h3>🪑 ${t('table')} ${n}</h3><span class="status-pill ${st}">${st==='free'?t('free'):served?t('served'):st==='ready'?t('readyServe'):t('reserved')}</span></div><p class="table-note">${st==='free'?t('tapToOrder'):served?t('guestEating'):'👨‍🍳 '+statusLabel(st)}</p>${o?`<div class="table-amount"><b>${money(o.total)}</b><span>${o.items.reduce((a,i)=>a+i.qty,0)} ${t('items')}</span></div><button type="button" class="free-table-btn${served?' highlight':''}" onclick="event.stopPropagation();freeTable(${n})">${t('freeTable')}</button>`:''}</div>`}).join('');
  $('orderTable').innerHTML=[...Array(S.settings.tables)].map((_,i)=>`<option value="${i+1}">${t('table')} ${i+1}</option>`).join('')+'<option value="">'+t('noTable')+'</option>';
  const cats=['All',...new Set(S.menu.map(m=>m.cat))];
  $('catRow').innerHTML=cats.map(c=>`<button class="chip ${S.cat===c?'active':''}" onclick="setCat('${c}')">${c==='All'?t('all'):c}</button>`).join('');
@@ -94,7 +95,9 @@ function render(){ $('shopName').textContent=S.settings.name;
  const kots=S.orders.filter(o=>o.status==='kitchen'||o.status==='ready');
  $('kotBadge').textContent=kots.length?'('+kots.length+')':'';
  $('kitchenList').innerHTML=kots.length?kots.map(o=>`<div class="kot"><h3>KOT-${o.id} · ${o.table?t('table')+' '+o.table:typeLabel(o.type)}</h3><p>${o.items.map(i=>i.qty+' × '+i.name+(i.hasPortions?' ('+t(i.portion||'full')+')':'')).join('<br>')}</p><p>📝 ${o.note||'-'} · ⏱ ~${Math.max(...o.items.map(i=>i.time||10))} ${t('min')}</p><button class="primary" onclick="kotDone(${o.id})">${o.status==='kitchen'?t('ready'):t('served')}</button></div>`).join(''):'<p>'+t('noKitchenOrders')+'</p>';
- $('menuList').innerHTML=S.menu.map(m=>`<div class="cart-line"><span><b>${m.name}</b> · ${m.cat}<br><small class="muted">${availablePortions(m).map(p=>t(p.key)+' '+money(p.price)).join(' · ')}</small></span><b>${money(m.portions.full)}</b><button onclick="delMenu('${m.id}')">${t('delete')}</button></div>`).join('');
+ const mq=($('menuManageSearch')&&$('menuManageSearch').value||'').toLowerCase();
+ const menuShown=S.menu.filter(m=>m.name.toLowerCase().includes(mq)||(m.cat||'').toLowerCase().includes(mq));
+ $('menuList').innerHTML=[...new Set(menuShown.map(m=>m.cat||'Main'))].map(cat=>`<div class="menu-group"><h3>${cat} <span>${menuShown.filter(m=>(m.cat||'Main')===cat).length} ${t('itemsCount')}</span></h3>`+menuShown.filter(m=>(m.cat||'Main')===cat).map(m=>`<div class="menu-row"><span class="menu-row-main"><b>${m.name}</b><small>⏱ ${m.time} ${t('min')}</small><span class="portion-pills">${availablePortions(m).map(p=>`<em class="${p.key==='full'?'default':''}">${t(p.key)} ${money(p.price)}</em>`).join('')}</span></span><b class="menu-row-price">${money(m.portions.full)}</b><span class="menu-row-actions"><button class="edit-soft" onclick="editMenu('${m.id}')">${t('edit')}</button><button class="danger-soft" onclick="delMenu('${m.id}')">${t('delete')}</button></span></div>`).join('')+'</div>').join('')||'<p class="muted">'+t('noOrders')+'</p>';
  renderReports();
  [['setName',S.settings.name],['setVat',S.settings.vat],['setService',S.settings.service],['setTables',S.settings.tables],['setMaxDiscount',S.settings.maxDiscount]].forEach(([id,v])=>{if(document.activeElement!==$(id))$(id).value=v});
  renderStaff();renderAudit();applyGates();
@@ -125,22 +128,42 @@ $('reportDate').onchange=()=>{reportMode='day';renderReports()};
 $('reportMonth').onchange=()=>{reportMode='month';renderReports()};
 $('printReport').onclick=()=>{if(!canBill())return toast(t('notAllowedRole'));audit('Report printed ('+reportMode+' '+reportAnchor()+')');save();window.print()};
 window.pickTable=n=>{$('orderTable').value=n;switchTab('order')};
+// Manual Free Table: served does NOT auto-free (guest eating time is
+// unknown). Staff tap the highlighted button when the guest finishes;
+// busy/unpaid tables ask first. The order is closed, never deleted, and
+// the action is audited.
+window.freeTable=n=>{if(!ACCOUNT_TYPES.includes(role()))return toast(t('notAllowedRole'));const o=openOrder(n);if(!o)return toast(t('free'));
+ const msg=(o.status==='served'?t('freeConfirmServed'):t('freeConfirmBusy'))+n+'?'+(o.status==='served'?'':t('freeConfirmTail'));
+ if(!confirm(msg))return;
+ o.status='closed';o.freedAt=new Date().toISOString();o.freedBy=session?session.name+' ('+session.role+')':'';
+ audit('Table '+n+' freed (order #'+o.id+' closed)');render();toast(t('tableFreed')+t('table')+' '+n)};
 window.setCat=c=>{S.cat=c;render()};
 window.addCart=(id,portion='full')=>{const m=S.menu.find(x=>x.id===id);if(!m)return;const p=availablePortions(m).some(x=>x.key===portion)?portion:'full';const f=S.cart.find(x=>cartKey(x.id,x.portion)===cartKey(id,p));f?f.qty++:S.cart.push({...m,portion:p,price:portionPrice(m,p),hasPortions:availablePortions(m).length>1,qty:1});render()};
 window.chg=(x,d)=>{S.cart[x].qty+=d;if(S.cart[x].qty<1)S.cart.splice(x,1);render()};
-window.delMenu=id=>{if(!canMenu())return toast(t('ownerOnly'));audit('Menu item deleted');S.menu=S.menu.filter(m=>m.id!==id);render()};
+let editingMenuId=null;
+function clearMenuForm(){editingMenuId=null;['newName','newCat','newPrice','newPriceQ','newPriceH','newTime'].forEach(id=>$(id).value='');$('addMenu').textContent=t('add');$('cancelEdit').hidden=true;$('editingNote').hidden=true}
+window.editMenu=id=>{if(!canMenu())return toast(t('ownerOnly'));const m=S.menu.find(x=>x.id===id);if(!m)return;editingMenuId=id;
+ $('newName').value=m.name;$('newCat').value=m.cat||'';$('newTime').value=m.time||10;
+ $('newPriceQ').value=m.portions&&m.portions.quarter?m.portions.quarter:'';$('newPriceH').value=m.portions&&m.portions.half?m.portions.half:'';$('newPrice').value=m.portions?m.portions.full:m.price;
+ $('addMenu').textContent=t('updateItem');$('cancelEdit').hidden=false;$('editingNote').hidden=false;$('editingNote').textContent=t('editingItem')+m.name;
+ document.querySelector('.menu-add-card').scrollIntoView({behavior:'smooth',block:'start'});$('newName').focus()};
+window.delMenu=id=>{if(!canMenu())return toast(t('ownerOnly'));audit('Menu item deleted');S.menu=S.menu.filter(m=>m.id!==id);if(editingMenuId===id)clearMenuForm();render()};
 window.kotDone=id=>{if(!ACCOUNT_TYPES.includes(role()))return toast(t('notAllowedRole'));const o=S.orders.find(o=>o.id===id);o.status=o.status==='kitchen'?'ready':'served';render();toast(t('updated'))};
 function switchTab(name){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='tab-'+name));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));window.scrollTo(0,0)}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-$('menuSearch').oninput=render;$('clearCart').onclick=()=>{S.cart=[];S.discount={type:'pct',value:0};$('paidAmt').value='';render()};
+$('menuSearch').oninput=render;if($('menuManageSearch'))$('menuManageSearch').oninput=render;$('clearCart').onclick=()=>{S.cart=[];S.discount={type:'pct',value:0};$('paidAmt').value='';render()};
 $('discType').onchange=()=>{S.discount.type=$('discType').value;save();renderTotals()};
 $('discValue').oninput=()=>{S.discount.value=Math.max(0,+$('discValue').value||0);save();renderTotals()};
 $('paidAmt').oninput=renderTotals;
 window.setDiscPct=n=>{if(!canBill())return toast(t('billingOnly'));S.discount={type:'pct',value:n};save();render()};
 function makeOrder(status){if(!S.cart.length)return toast(t('cartEmpty'));const t=totals(S.cart);const o={id:S.seq++,table:$('orderTable').value,type:$('orderType').value,customer:$('custName').value,phone:$('custPhone').value,note:$('orderNote').value,items:JSON.parse(JSON.stringify(S.cart)),...t,status,at:new Date().toISOString(),by:session?session.name+' ('+session.role+')':''};S.orders.push(o);S.cart=[];S.discount={type:'pct',value:0};$('paidAmt').value='';return o}
 $('sendKitchen').onclick=()=>{const o=makeOrder('kitchen');if(o){render();switchTab('kitchen');audit('KOT sent #'+o.id);toast(t('kotSent'))}};
-$('checkout').onclick=()=>{if(!canBill())return toast(t('billingOnly'));const ct=totals(S.cart);const paid=+$('paidAmt').value||ct.total;if(paid<ct.total)return toast(t('paidLess'));const o=makeOrder('paid');if(o){o.method=$('payMethod').value;audit('Bill paid #'+o.id+' '+money(o.total)+' via '+o.method+(o.discount>0?' · discount −'+money(o.discount):''));o.paid=paid;o.change=paid-o.total;render();toast(t('billPaidChange')+money(o.change))}};
-$('addMenu').onclick=()=>{if(!canMenu())return toast(t('ownerOnly'));if(!$('newName').value||!$('newPrice').value)return toast(t('namePrice'));const full=+$('newPrice').value,quarter=+$('newPriceQ').value||null,half=+$('newPriceH').value||null;if((quarter&&quarter>=full)||(half&&half>=full)||(quarter&&half&&quarter>=half))return toast(t('portionOrder'));S.menu.push({id:'m'+Date.now(),name:$('newName').value,cat:$('newCat').value||'Main',price:full,portions:{quarter,half,full},time:+$('newTime').value||10});['newName','newCat','newPrice','newPriceQ','newPriceH','newTime'].forEach(id=>$(id).value='');audit('Menu item added');render()};
+$('checkout').onclick=()=>{if(!canBill())return toast(t('billingOnly'));const ct=totals(S.cart);const paid=+$('paidAmt').value||ct.total;if(paid<ct.total)return toast(t('paidLess'));const o=makeOrder('paid');if(o){o.method=$('payMethod').value;const prior=o.table?S.orders.find(x=>x.id!==o.id&&x.table==o.table&&x.status==='served'):null;if(prior){prior.status='closed';prior.freedAt=new Date().toISOString();prior.freedBy='bill paid #'+o.id}audit('Bill paid #'+o.id+' '+money(o.total)+' via '+o.method+(o.discount>0?' · discount −'+money(o.discount):''));o.paid=paid;o.change=paid-o.total;render();toast(t('billPaidChange')+money(o.change))}};
+$('addMenu').onclick=()=>{if(!canMenu())return toast(t('ownerOnly'));if(!$('newName').value||!$('newPrice').value)return toast(t('namePrice'));const full=+$('newPrice').value,quarter=+$('newPriceQ').value||null,half=+$('newPriceH').value||null;if((quarter&&quarter>=full)||(half&&half>=full)||(quarter&&half&&quarter>=half))return toast(t('portionOrder'));
+ const data={name:$('newName').value.trim(),cat:$('newCat').value.trim()||'Main',price:full,portions:{quarter,half,full},time:+$('newTime').value||10};
+ if(editingMenuId){const m=S.menu.find(x=>x.id===editingMenuId);if(m){Object.assign(m,data);audit('Menu item updated: '+data.name)}clearMenuForm();render();toast(t('itemUpdated'));return}
+ S.menu.push({id:'m'+Date.now(),...data});clearMenuForm();audit('Menu item added');render()};
+$('cancelEdit').onclick=()=>clearMenuForm();
 $('saveSettings').onclick=()=>{if(role()!=='Owner')return toast(t('ownerOnly'));audit('Settings saved');S.settings={name:$('setName').value,vat:+$('setVat').value,service:+$('setService').value,tables:Math.min(60,Math.max(1,+$('setTables').value||12)),maxDiscount:Math.min(100,Math.max(0,+$('setMaxDiscount').value||0))};render();toast(t('saved'))};
 $('resetDemo').onclick=()=>{if(role()!=='Owner'||tenantCode!==DEMO_CODE)return toast(t('ownerOnly'));if(confirm(t('resetConfirm'))){S=seed();session=null;sessionStorage.removeItem('restaurant_pos_session');save();showLogin(t('resetDone'))}};
 $('langBtn').onclick=()=>{S.lang=S.lang==='bn'?'en':'bn';save();if(!$('loginOverlay').hidden)showLogin();else render()};
