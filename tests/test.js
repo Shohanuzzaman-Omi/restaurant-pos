@@ -24,7 +24,7 @@ ok(js.includes('canBill')&&js.includes('canMenu'),'action role guards');
 ok(html.includes('staffCard')&&html.includes('auditCard'),'staff + audit UI');
 ok(js.includes('audit('),'audit logging');
 ok(css.includes('#loginOverlay'),'login overlay styled');
-ok(html.includes('app.js?v=5')&&html.includes('i18n.js?v=5')&&html.includes('billing.js?v=5')&&html.includes('accounts.js?v=5'),'cache-busted v5 incl accounts');
+ok(html.includes('app.js?v=6')&&html.includes('i18n.js?v=6')&&html.includes('billing.js?v=6')&&html.includes('accounts.js?v=6'),'cache-busted v6 incl portions');
 // Run 2: complete EN/BN toggle, English default, no mixed UI
 const {I18N}=require('../i18n.js');
 const enK=Object.keys(I18N.en).sort(),bnK=Object.keys(I18N.bn).sort();
@@ -81,4 +81,19 @@ ok(js.includes("const canMenu=()=>role()==='Owner'"),'menu is owner only now');
 ok(!/Manager|Cashier|Waiter/.test(js+html),'no legacy role names in app/html');
 ['roleBilling','acctOwnerDesc','acctBillingDesc','acctKitchenDesc','activeAccounts','billingOnly'].forEach(k=>ok(k in I18N.en&&k in I18N.bn,'account label '+k));
 ok(css.includes('.account-cards')&&css.includes('@media(max-width:640px){.account-cards'),'account cards responsive');
+
+// Run 5: menu portion pricing (quarter/half/full, default full)
+const por=require('../portions.js');
+ok(por.portionPrice({price:280,portions:{quarter:90,half:160,full:280}},'quarter')===90,'quarter price');
+ok(por.portionPrice({price:280,portions:{quarter:90,half:160,full:280}},'half')===160,'half price');
+ok(por.portionPrice({price:280,portions:{quarter:90,half:160,full:280}},'full')===280,'full price');
+ok(por.portionPrice({price:160},'quarter')===160,'no portions -> full price fallback');
+ok(por.portionPrice({price:280,portions:{quarter:999,full:280}},'quarter')===280,'invalid quarter >= full ignored');
+ok(por.availablePortions({price:280,portions:{quarter:90,full:280}}).map(x=>x.key).join()==='quarter,full','available portions list');
+ok(por.cartKey('m1','half')!==por.cartKey('m1','full')&&por.cartKey('m1','bogus')==='m1:full','cart lines split by portion, default full');
+ok(js.includes("addCart('${m.id}','full')")&&js.includes('portion-chip'),'menu card defaults to full, portion chips selectable');
+ok(js.includes('newPriceQ')&&html.includes('newPriceQ')&&html.includes('newPriceH'),'menu form quarter/half/full prices');
+ok(js.includes('portionOrder')&&js.includes('hasPortions'),'portion validation + cart/kitchen portion labels');
+['quarter','half','full','quarterPrice','halfPrice','fullPrice','portionHint','portionOrder'].forEach(k=>ok(k in I18N.en&&k in I18N.bn,'portion label '+k));
+
 console.log(n+' tests pass');
