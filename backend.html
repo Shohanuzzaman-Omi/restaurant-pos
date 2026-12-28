@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Restaurant POS — Backend Management</title><link rel="stylesheet" href="styles.css?v=12"><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Restaurant POS — Backend Management</title><link rel="stylesheet" href="styles.css?v=13"><style>
 .backend{max-width:980px;margin:auto;padding:14px}.backend .card{margin-bottom:12px}
 .chip-status{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;border:1px solid}
 .st-active{background:#ecfdf5;color:#14532d;border-color:#86efac}.st-grace{background:#fffbeb;color:#92400e;border-color:#fde68a}
@@ -8,14 +8,13 @@
 @media(max-width:700px){.backend{padding:10px 10px 30px}.rest-row{flex-direction:column}.rest-actions button{flex:1 1 30%}}
 </style></head>
 <body>
-<header><div><h1>🛠️ Restaurant POS Backend</h1><small>Operator only · membership management</small></div>
+<header><div><h1>🛠️ Restaurant POS Backend</h1><small>Operator only · fixed code required</small></div>
 <div class="head-actions"><a href="index.html"><button type="button">🍽️ Open POS</button></a></div></header>
 <main class="backend">
 <div class="card" id="lockCard">
 <h2 id="lockTitle">Operator sign in</h2>
-<p class="muted" id="lockNote">This page creates real restaurant access. The public POS has no account creation form — only the Shohan demo account.</p>
+<p class="muted" id="lockNote">Anyone cannot create a login here. Enter the fixed operator code. Change it later in Backend Settings.</p>
 <label>Operator PIN (4–6 digits) <input id="opPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></label>
-<label id="opPin2Wrap" hidden>Confirm operator PIN <input id="opPin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
 <button id="opBtn" class="primary big" style="width:100%">Unlock backend</button>
 <p class="muted" id="lockMsg"></p>
 </div>
@@ -41,9 +40,10 @@
 <button id="lockBackend">🔒 Lock backend</button></div>
 <div id="restList"></div></div>
 
+<div class="card"><h2>⚙️ Backend Settings</h2><h3>Change operator PIN</h3><div class="row"><input id="curOpPin" type="password" inputmode="numeric" maxlength="6" placeholder="Current PIN" autocomplete="current-password"><input id="newOpPin" type="password" inputmode="numeric" maxlength="6" placeholder="New PIN 4–6 digits" autocomplete="new-password"><input id="newOpPin2" type="password" inputmode="numeric" maxlength="6" placeholder="Confirm new PIN" autocomplete="new-password"><button id="changeOpPin" class="primary">Change PIN</button></div><p class="muted" id="changePinMsg"></p></div>
 <div class="card"><h2>🗄️ Online database</h2>
 <p class="muted">Separate from Super Shop POS. Until the Apps Script in <b>apps-script/Code.gs</b> is deployed on a new Google Sheet (“Restaurant POS — HQ”), this backend and the POS share this browser’s storage, so create access on the same device/browser the restaurant signs in from. After deployment, the Sheet becomes the online database and this page talks to it with the operator key kept in Script Properties — never in this page or the repo. See DATABASE-PLAN.md.</p>
 </div>
 </div>
 </main><div id="toast"></div>
-<script src="membership.js?v=12"></script><script src="backend.js?v=12"></script></body></html>
+<script src="membership.js?v=13"></script><script src="backend.js?v=13"></script></body></html>

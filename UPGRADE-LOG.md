@@ -95,3 +95,11 @@ Separate from Super Shop POS: separate repo, separate storage key `restaurant_po
 - Cache-bust v12, service worker `restaurant-pos-v12`; backend.html references bumped to v12 too.
 - Tests: 210 Node checks pass (8 new anti-overlap assertions). Narrow-phone pixel layout still needs Omi's phone confirm after publish (no viewport emulation here).
 - Publish: pending browser upload. Files: index.html, backend.html, styles.css, sw.js, tests/test.js, UPGRADE-LOG.md. Super Shop POS untouched.
+
+## v13 — 2026-12-28 — Backend fixed operator code + PIN settings
+- Anyone-login removed: first visitor can no longer set/create operator PIN. Fixed default operator code set as instructed by Omi.
+- Backend Settings card: change operator PIN with current PIN + new PIN + confirm; changed PIN stored salted SHA-256 hashed in browser registry and replaces default on that browser.
+- Wrong code protection: 5 failed attempts locks sign-in for 60 seconds.
+- Honest limit: client-only page cannot provide server-grade secrecy; anyone with code can enter, and clearing browser storage resets changed PIN to default. Online database/backend deployment still needed for server enforcement.
+- Cache-bust v13, service worker restaurant-pos-v13.
+- Publish pending browser upload: index.html, backend.html, backend.js, sw.js, tests/test.js, UPGRADE-LOG.md.

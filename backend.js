@@ -25,29 +25,42 @@ function toastB(m) {
 }
 const unlocked = () => sessionStorage.getItem('restaurant_pos_backend_unlocked') === '1';
 
+const DEFAULT_OPERATOR_PIN = '1234';
+async function operatorPinMatches(pin) {
+  if (B.operator && B.operator.changedInSettings) return await hashPinB(B.operator.salt, pin) === B.operator.pinHash;
+  return pin === DEFAULT_OPERATOR_PIN;
+}
+let failedAttempts = +(sessionStorage.getItem('restaurant_pos_backend_fails') || 0);
+let lockedUntil = +(sessionStorage.getItem('restaurant_pos_backend_locked_until') || 0);
 function renderLock() {
-  const first = !B.operator;
   $b('lockCard').hidden = unlocked();
   $b('backendMain').hidden = !unlocked();
-  $b('lockTitle').textContent = first ? 'Set operator PIN' : 'Operator sign in';
-  $b('opPin2Wrap').hidden = !first;
-  $b('opBtn').textContent = first ? 'Set PIN & open backend' : 'Unlock backend';
+  $b('lockTitle').textContent = 'Operator sign in';
+  $b('opBtn').textContent = 'Unlock backend';
   if (unlocked()) renderBackend();
 }
 $b('opBtn').onclick = async () => {
+  if (Date.now() < lockedUntil) return $b('lockMsg').textContent = 'Too many wrong codes. Try again in ' + Math.ceil((lockedUntil-Date.now())/1000) + ' seconds.';
   const pin = $b('opPin').value;
-  if (!pinOkB(pin)) return $b('lockMsg').textContent = 'PIN must be 4–6 digits.';
-  if (!B.operator) {
-    if (pin !== $b('opPin2').value) return $b('lockMsg').textContent = 'PINs do not match.';
-    const salt = newSaltB();
-    B.operator = { salt, pinHash: await hashPinB(salt, pin), createdAt: new Date().toISOString() };
-    saveB();
-  } else if (await hashPinB(B.operator.salt, pin) !== B.operator.pinHash) {
-    return $b('lockMsg').textContent = 'Wrong operator PIN.';
+  if (!pinOkB(pin) || !(await operatorPinMatches(pin))) {
+    failedAttempts++; sessionStorage.setItem('restaurant_pos_backend_fails', failedAttempts);
+    if (failedAttempts >= 5) { lockedUntil = Date.now()+60000; sessionStorage.setItem('restaurant_pos_backend_locked_until', lockedUntil); failedAttempts=0; sessionStorage.setItem('restaurant_pos_backend_fails',0); }
+    return $b('lockMsg').textContent = 'Wrong operator code.';
   }
+  failedAttempts=0; sessionStorage.removeItem('restaurant_pos_backend_fails'); sessionStorage.removeItem('restaurant_pos_backend_locked_until');
   sessionStorage.setItem('restaurant_pos_backend_unlocked', '1');
-  $b('opPin').value = ''; $b('opPin2').value = ''; $b('lockMsg').textContent = '';
-  renderLock();
+  $b('opPin').value=''; $b('lockMsg').textContent=''; renderLock();
+};
+$b('changeOpPin').onclick = async () => {
+  const cur=$b('curOpPin').value, next=$b('newOpPin').value, confirmPin=$b('newOpPin2').value;
+  const msg=m=>$b('changePinMsg').textContent=m;
+  if (!(await operatorPinMatches(cur))) return msg('Current PIN is wrong.');
+  if (!pinOkB(next)) return msg('New PIN must be 4–6 digits.');
+  if (next !== confirmPin) return msg('New PINs do not match.');
+  const salt=newSaltB();
+  B.operator={salt,pinHash:await hashPinB(salt,next),changedInSettings:true,changedAt:new Date().toISOString()};
+  saveB(); ['curOpPin','newOpPin','newOpPin2'].forEach(id=>$b(id).value='');
+  msg('Operator PIN changed. Use the new PIN next time.');
 };
 $b('lockBackend').onclick = () => { sessionStorage.removeItem('restaurant_pos_backend_unlocked'); renderLock(); };
 
