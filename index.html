@@ -1,6 +1,21 @@
-<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Restaurant POS — Demo</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=1"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Restaurant POS — Demo</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=2"></head>
 <body>
-<header><div><h1>🍽️ <span id="shopName">Dhaka Dine Restaurant</span></h1><small>Restaurant POS · Demo</small></div><div class="head-actions"><button id="langBtn">EN</button><button id="installBtn" hidden>📲 Install</button></div></header>
+<div id="loginOverlay"><div class="login-card">
+<h2>🍽️ <span id="loginShop">Dhaka Dine Restaurant</span></h2>
+<p class="muted" id="loginHint">Sign in with your staff PIN</p>
+<div id="setupBox" hidden>
+<label>Owner name <input id="setupName" autocomplete="name" placeholder="Your name"></label>
+<label>Create PIN (4–6 digits) <input id="setupPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
+<label>Confirm PIN <input id="setupPin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
+<button id="setupBtn" class="primary big">Create owner &amp; sign in</button>
+<p class="muted">First setup only. No default PIN exists — keep this PIN private.</p></div>
+<div id="loginBox">
+<label>Staff <select id="loginStaff"></select></label>
+<label>PIN <input id="loginPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••"></label>
+<button id="loginBtn" class="primary big">Sign in</button>
+<p class="muted" id="loginMsg"></p></div>
+</div></div>
+<header><div><h1>🍽️ <span id="shopName">Dhaka Dine Restaurant</span></h1><small>Restaurant POS · Demo</small></div><div class="head-actions"><span id="staffChip" class="staff-chip"></span><button id="lockBtn">🔒 Lock</button><button id="langBtn">বাংলা</button><button id="installBtn" hidden>📲 Install</button></div></header>
 <nav id="tabs">
 <button data-tab="tables" class="active">🪑 <span data-bn="টেবিল" data-en="Tables">টেবিল</span></button>
 <button data-tab="order">🧾 <span data-bn="অর্ডার" data-en="Order">অর্ডার</span></button>
@@ -26,6 +41,11 @@
 <section id="tab-settings" class="screen"><div class="card"><h2>⚙️ Settings</h2>
 <label>Restaurant name <input id="setName"></label><label>VAT % <input id="setVat" type="number"></label><label>Service charge % <input id="setService" type="number"></label><label>Tables <input id="setTables" type="number" min="1" max="60"></label>
 <button id="saveSettings" class="primary">Save</button><button id="resetDemo">Reset demo data</button>
-<p class="muted">Database: separate Google Sheet + Apps Script (DATABASE-PLAN.md). Live Super Shop POS data is not touched. Demo key: restaurant_pos_v1.</p></div></section>
+<p class="muted">Database: separate Google Sheet + Apps Script (DATABASE-PLAN.md). Live Super Shop POS data is not touched. Demo key: restaurant_pos_v1.</p></div><div class="card" id="staffCard"><h2>👥 Staff &amp; PIN roles</h2>
+<p class="muted">Owner: everything · Manager: menu, reports, settings · Cashier: tables, order, bill, reports · Waiter: tables, order, kitchen view · Kitchen: kitchen only.</p>
+<div class="row"><input id="staffName" placeholder="Staff name"><select id="staffRole"><option>Manager</option><option>Cashier</option><option>Waiter</option><option>Kitchen</option><option>Owner</option></select><input id="staffPin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN 4–6 digits"><button id="addStaff" class="primary">+ Add staff</button></div>
+<div id="staffList"></div></div>
+<div class="card" id="auditCard"><h2>🕘 Activity log</h2><div id="auditList"></div></div>
+</section>
 </main><div id="toast"></div>
-<script src="app.js?v=1"></script></body></html>
+<script src="app.js?v=2"></script></body></html>

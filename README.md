@@ -5,3 +5,5 @@ Clone/tweak of Super Shop POS design language, restaurant-first: tables, dine-in
 Demo data: browser localStorage `restaurant_pos_v1` only. Live Super Shop POS untouched.
 
 Publish: new GitHub repo `restaurant-pos`, Pages main/root. See DATABASE-PLAN.md for separate Sheet/Apps Script clone.
+
+Run 1 (2026-12-28): staff PIN login + roles (Owner/Manager/Cashier/Waiter/Kitchen), first-run owner setup with no default PIN, lockout, session expiry, audit log. See UPGRADE-LOG.md.
