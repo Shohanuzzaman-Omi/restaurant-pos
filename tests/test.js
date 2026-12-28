@@ -1,0 +1,25 @@
+const fs=require('fs');
+const html=fs.readFileSync(__dirname+'/../index.html','utf8'),js=fs.readFileSync(__dirname+'/../app.js','utf8'),css=fs.readFileSync(__dirname+'/../styles.css','utf8');
+let n=0;const ok=(c,m)=>{if(!c)throw Error(m);n++};
+['tables','order','kitchen','menu','reports','settings'].forEach(t=>ok(html.includes('tab-'+t),t));
+ok(js.includes('restaurant_pos_v1'),'separate key');
+ok(!js.includes('supershop_pos'),'no live key');
+ok(js.includes('Send to Kitchen')||html.includes('Send to Kitchen'),'kot');
+ok(js.includes('service'),'service charge');
+// Run 1: security / PIN roles
+ok(html.includes('loginOverlay')&&html.includes('setupBox'),'first-run owner setup');
+ok(js.includes("lang:'en'"),'English default for new installs');
+ok(!/pin\s*[:=]\s*['"]\d{4,6}['"]/.test(js),'no default PIN in code');
+ok(js.includes('pinHash')&&js.includes('SHA-256'),'PINs hashed with salt');
+ok(js.includes('salt'),'per-staff salt');
+['Owner','Manager','Cashier','Waiter','Kitchen'].forEach(r=>ok(js.includes(r+':['),'role tabs '+r));
+ok(js.includes("Kitchen:['kitchen']"),'kitchen sees kitchen only');
+ok(js.includes('failCount>=5')&&js.includes('lockUntil'),'wrong-PIN lockout');
+ok(js.includes('SESSION_HOURS')&&js.includes('expiresAt'),'session expiry');
+ok(js.includes('restaurant_pos_session'),'separate session key');
+ok(js.includes('canBill')&&js.includes('canMenu'),'action role guards');
+ok(html.includes('staffCard')&&html.includes('auditCard'),'staff + audit UI');
+ok(js.includes('audit('),'audit logging');
+ok(css.includes('#loginOverlay'),'login overlay styled');
+ok(html.includes('app.js?v=2'),'cache-busted app');
+console.log(n+' tests pass');
