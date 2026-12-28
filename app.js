@@ -1,15 +1,24 @@
 const KEY='restaurant_pos_v1';
 const seed=()=>({settings:{name:'Dhaka Dine Restaurant',vat:5,service:5,tables:12,maxDiscount:20},lang:'en',seq:1,menu:[
 {id:'m1',name:'Chicken Biryani',cat:'Main',price:280,portions:{quarter:90,half:160,full:280},time:15},{id:'m2',name:'Beef Tehari',cat:'Main',price:320,portions:{quarter:100,half:180,full:320},time:15},{id:'m3',name:'Chicken Burger',cat:'Fast Food',price:220,time:10},{id:'m4',name:'French Fries',cat:'Fast Food',price:140,time:8},{id:'m5',name:'Thai Soup',cat:'Starter',price:260,portions:{quarter:80,half:140,full:260},time:12},{id:'m6',name:'Spring Roll',cat:'Starter',price:180,time:10},{id:'m7',name:'Cold Coffee',cat:'Drinks',price:160,time:5},{id:'m8',name:'Mint Lemonade',cat:'Drinks',price:120,time:5},{id:'m9',name:'Faluda',cat:'Dessert',price:200,time:7},{id:'m10',name:'Kacchi Biryani',cat:'Main',price:450,portions:{quarter:140,half:260,full:450},time:20}],
-orders:[],cart:[],cat:'All',staff:[],audit:[],discount:{type:'pct',value:0}});
-let S;try{S=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){S=seed()} S.staff=S.staff||[];S.audit=S.audit||[];S.discount=S.discount||{type:'pct',value:0};S.menu.forEach(m=>{m.portions=normalizePortions(m);m.price=m.portions.full});if(S.settings.maxDiscount==null)S.settings.maxDiscount=20;
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+orders:[],cart:[],cat:'All',staff:[{...DEMO_ACCOUNT}],audit:[],discount:{type:'pct',value:0}});
+// Run 7: no public account creation. Demo = one Shohan account; real
+// restaurants are created only in backend.html and start blank/isolated.
+const blankSeed=(name,owner)=>({settings:{name:name||'Restaurant',vat:5,service:5,tables:12,maxDiscount:20},lang:'en',seq:1,menu:[],orders:[],cart:[],cat:'All',staff:owner?[owner]:[],audit:[],discount:{type:'pct',value:0}});
+let tenantCode=DEMO_CODE, loginTenant=DEMO_CODE, loginRestaurant=null;
+function normalizeState(){S.staff=S.staff||[];S.audit=S.audit||[];S.discount=S.discount||{type:'pct',value:0};S.menu=S.menu||[];S.orders=S.orders||[];S.cart=S.cart||[];
+if(tenantCode===DEMO_CODE&&!S.staff.some(s=>s.id===DEMO_ACCOUNT.id))S.staff.unshift({...DEMO_ACCOUNT});
+S.menu.forEach(m=>{m.portions=normalizePortions(m);m.price=m.portions.full});if(S.settings.maxDiscount==null)S.settings.maxDiscount=20;if(S.lang!=='bn')S.lang='en'}
+function loadTenant(code,fallback){tenantCode=normalizeCode(code)||DEMO_CODE;loginTenant=tenantCode;
+try{S=JSON.parse(localStorage.getItem(tenantKey(tenantCode)))||fallback()}catch(e){S=fallback()}
+normalizeState();return S}
+let S;loadTenant(DEMO_CODE,seed);
+const save=()=>localStorage.setItem(tenantKey(tenantCode),JSON.stringify(S));
 const $=id=>document.getElementById(id), money=n=>'৳'+Math.round(n).toLocaleString('en-IN');
 // ---- Complete EN/BN toggle (run 2): English default, no mixed UI ----
-if(S.lang!=='bn')S.lang='en';
 const t=k=>(I18N[S.lang]&&I18N[S.lang][k])||I18N.en[k]||k;
 const roleLabel=r=>t('role'+r), statusLabel=s=>t('status'+s[0].toUpperCase()+s.slice(1)), typeLabel=ty=>t('type'+ty[0].toUpperCase()+ty.slice(1));
-function applyLang(){document.documentElement.lang=S.lang;document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));const lh=$('loginHint');if(lh)lh.textContent=S.staff.length?t('signInHint'):t('setupHint');document.querySelectorAll('[data-i18n-ph]').forEach(e=>e.placeholder=t(e.dataset.i18nPh));$('langBtn').textContent=S.lang==='bn'?'EN':'বাংলা';const lb=$('loginLangBtn');if(lb)lb.textContent=S.lang==='bn'?'EN':'বাংলা'}
+function applyLang(){document.documentElement.lang=S.lang;document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));const lh=$('loginHint');if(lh)lh.textContent=t('signInHint');document.querySelectorAll('[data-i18n-ph]').forEach(e=>e.placeholder=t(e.dataset.i18nPh));$('langBtn').textContent=S.lang==='bn'?'EN':'বাংলা';const lb=$('loginLangBtn');if(lb)lb.textContent=S.lang==='bn'?'EN':'বাংলা'}
 function totals(items){const sub=items.reduce((a,i)=>a+i.price*i.qty,0);return calcBill({sub,vatPct:S.settings.vat,servicePct:S.settings.service,discountType:S.discount.type,discountValue:S.discount.value,maxDiscountPct:role()==='Billing'?S.settings.maxDiscount:null})}
 // Bridge: discount / paid edits update totals + change/due instantly, no full re-render (keeps input focus)
 function renderTotals(){const ct=totals(S.cart);$('cartTotals').innerHTML=`${t('subtotal')} ${money(ct.sub)}<br>${ct.discount>0?`<span class="discount-line">${t('discount')} −${money(ct.discount)}</span><br>`:''}${t('vat')} ${S.settings.vat}% ${money(ct.vat)}<br>${t('service')} ${S.settings.service}% ${money(ct.service)}<br><span class="grand">${t('total')} ${money(ct.total)}</span>`;
@@ -23,7 +32,7 @@ function tableState(n){const o=S.orders.find(o=>o.table==n&&o.status!=='paid');r
 // Three account types only (accounts.js): Owner / Billing / Kitchen.
 const migratedAccounts=migrateStaff(S.staff);
 let session=null;try{session=JSON.parse(sessionStorage.getItem('restaurant_pos_session'));if(session)session.role=normalizeRole(session.role)}catch(e){}
-const validSession=()=>session&&session.expiresAt>Date.now()&&S.staff.some(s=>s.id===session.staffId&&s.active!==false);
+const validSession=()=>session&&session.expiresAt>Date.now()&&(session.tenantCode||DEMO_CODE)===tenantCode&&S.staff.some(s=>s.id===session.staffId&&s.active!==false);
 const role=()=>validSession()?session.role:null;
 const canTab=t=>!!role()&&ROLE_TABS[role()].includes(t);
 const canBill=()=>['Owner','Billing'].includes(role());
@@ -33,23 +42,44 @@ async function hashPin(salt,pin){const data=salt+':'+pin;if(crypto&&crypto.subtl
 const newSalt=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
 const pinOk=p=>/^\d{4,6}$/.test(p||'');
 async function makeStaff(name,roleName,pin){const salt=newSalt();return{id:'s'+Date.now()+Math.floor(Math.random()*999),name,role:roleName,salt,pinHash:await hashPin(salt,pin),active:true,createdAt:new Date().toISOString()}}
-function startSession(st){session={staffId:st.id,name:st.name,role:st.role,expiresAt:Date.now()+SESSION_HOURS[st.role]*3600e3};sessionStorage.setItem('restaurant_pos_session',JSON.stringify(session));audit('Signed in');save();enterApp()}
-function showLogin(msg){$('loginOverlay').hidden=false;$('loginShop').textContent=S.settings.name;const setup=!S.staff.length;$('setupBox').hidden=!setup;$('loginBox').hidden=setup;$('loginHint').textContent=setup?t('setupHint'):t('signInHint');applyLang();$('loginStaff').innerHTML=ACCOUNT_TYPES.map(r=>{const list=S.staff.filter(s=>s.active!==false&&s.role===r);return list.length?`<optgroup label="${roleLabel(r)}">`+list.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')+'</optgroup>':''}).join('');$('loginMsg').textContent=msg||'';$('loginPin').value=''}
+function startSession(st){session={staffId:st.id,name:st.name,role:st.role,tenantCode,expiresAt:Date.now()+SESSION_HOURS[st.role]*3600e3};sessionStorage.setItem('restaurant_pos_session',JSON.stringify(session));audit('Signed in');save();enterApp()}
+function showLogin(msg){$('loginOverlay').hidden=false;$('loginShop').textContent=tenantCode===DEMO_CODE?t('demoStaffHint'):S.settings.name;$('loginHint').textContent=t('signInHint');applyLang();
+$('loginStaff').innerHTML=ACCOUNT_TYPES.map(r=>{const list=S.staff.filter(s=>s.active!==false&&s.pinHash&&s.role===r);return list.length?`<optgroup label="${roleLabel(r)}">`+list.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')+'</optgroup>':''}).join('');
+$('loginBox').hidden=!$('loginStaff').innerHTML;$('loginMsg').textContent=msg||'';$('loginPin').value=''}
+function enterDemo(){loadTenant(DEMO_CODE,seed);loginRestaurant=null;$('codeMsg').textContent='';
+const st=S.staff.find(s=>s.id===DEMO_ACCOUNT.id);startSession(st);toast(t('welcome')+st.name)}
+function verifyRestaurantCode(){const code=normalizeCode($('restCode').value);
+if(!code||isDemoCode(code)){loadTenant(DEMO_CODE,seed);loginRestaurant=null;$('codeMsg').textContent='';return showLogin()}
+const r=findRestaurant(localStorage,code);
+if(!r){$('codeMsg').textContent=t('codeNotFound');return}
+const st=membershipStatus(r);
+if(st==='expired'){$('codeMsg').textContent=t('membershipExpired');return}
+if(st==='inactive'){$('codeMsg').textContent=t('membershipInactive');return}
+// First sign-in creates this restaurant's blank, isolated POS data with
+// only the backend-created Owner account — no demo menu/orders/staff.
+loadTenant(code,()=>blankSeed(r.name,{id:'owner-'+code,name:r.ownerName,role:'Owner',salt:r.ownerSalt,pinHash:r.ownerPinHash,active:true,createdAt:r.createdAt}));
+loginRestaurant=r;save();
+$('codeMsg').textContent=t('codeVerified')+r.name+' · '+t('membershipUntil')+new Date(r.expiresAt).toLocaleDateString()+(st==='grace'?' · '+t('graceWarning'):'');
+showLogin()}
 function enterApp(){$('loginOverlay').hidden=true;applyGates();render();const first=ROLE_TABS[role()][0];switchTab(first)}
-function applyGates(){document.querySelectorAll('#tabs button').forEach(b=>b.hidden=!canTab(b.dataset.tab));$('staffChip').textContent=session?session.name+' · '+roleLabel(session.role):'';$('staffCard').style.display=role()==='Owner'?'':'none';$('auditCard').style.display=role()==='Owner'?'':'none';document.querySelector('.pay').style.display=canBill()?'':'none';$('discountBox').style.display=canBill()?'':'none';$('payHint').style.display=canBill()?'':'none';$('sendKitchen').style.display=role()==='Kitchen'?'none':''}
+function applyGates(){document.querySelectorAll('#tabs button').forEach(b=>b.hidden=!canTab(b.dataset.tab));$('staffChip').textContent=session?session.name+' · '+roleLabel(session.role):'';$('staffCard').style.display=role()==='Owner'?'':'none';$('auditCard').style.display=role()==='Owner'?'':'none';document.querySelector('.pay').style.display=canBill()?'':'none';$('discountBox').style.display=canBill()?'':'none';$('payHint').style.display=canBill()?'':'none';$('sendKitchen').style.display=role()==='Kitchen'?'none':'';$('resetDemo').style.display=tenantCode===DEMO_CODE?'':'none'}
 let failCount=0,lockUntil=0;
-$('setupBtn').onclick=async()=>{const name=$('setupName').value.trim(),p1=$('setupPin').value,p2=$('setupPin2').value;if(!name)return toast(t('enterOwnerName'));if(!pinOk(p1))return toast(t('pinDigits'));if(p1!==p2)return toast(t('pinMismatch'));const st=await makeStaff(name,'Owner',p1);S.staff.push(st);audit('Owner account created: '+name);save();startSession(st);toast(t('welcome')+name)};
-$('loginBtn').onclick=async()=>{if(Date.now()<lockUntil)return showLogin(t('tooManyWait')+Math.ceil((lockUntil-Date.now())/1000)+t('seconds'));const st=S.staff.find(s=>s.id===$('loginStaff').value&&s.active!==false);if(!st)return showLogin(t('noActiveStaff'));if(await hashPin(st.salt,$('loginPin').value)!==st.pinHash){failCount++;audit('Wrong PIN for '+st.name);save();if(failCount>=5){lockUntil=Date.now()+60000;failCount=0;return showLogin(t('locked60'))}return showLogin(t('wrongPin')+' ('+failCount+'/5)')}failCount=0;startSession(st)};
+$('demoBtn').onclick=enterDemo;
+$('verifyCodeBtn').onclick=verifyRestaurantCode;
+$('restCode').addEventListener('keydown',e=>{if(e.key==='Enter')verifyRestaurantCode()});
+$('loginBtn').onclick=async()=>{if(Date.now()<lockUntil)return showLogin(t('tooManyWait')+Math.ceil((lockUntil-Date.now())/1000)+t('seconds'));const st=S.staff.find(s=>s.id===$('loginStaff').value&&s.active!==false&&s.pinHash);if(!st)return showLogin(t('noActiveStaff'));if(await hashPin(st.salt,$('loginPin').value)!==st.pinHash){failCount++;audit('Wrong PIN for '+st.name);save();if(failCount>=5){lockUntil=Date.now()+60000;failCount=0;return showLogin(t('locked60'))}return showLogin(t('wrongPin')+' ('+failCount+'/5)')}failCount=0;startSession(st)};
 $('loginPin').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
 $('lockBtn').onclick=()=>{audit('Locked');save();session=null;sessionStorage.removeItem('restaurant_pos_session');showLogin(t('lockedMsg'))};
 setInterval(()=>{if(session&&!validSession()){session=null;sessionStorage.removeItem('restaurant_pos_session');showLogin(t('sessionExpired'))}},60000);
-function renderStaff(){const icons={Owner:'👑',Billing:'🧾',Kitchen:'👨‍🍳'};$('accountCards').innerHTML=ACCOUNT_TYPES.map(r=>`<div class="account-card acct-${r.toLowerCase()}"><b>${icons[r]} ${roleLabel(r)}</b><span>${S.staff.filter(s=>s.role===r&&s.active!==false).length} ${t('activeAccounts')}</span><small>${t('acct'+r+'Desc')}</small></div>`).join('');$('staffList').innerHTML=S.staff.map(s=>`<div class="staff-row"><span><b>${s.name}</b> <span class="role-badge">${roleLabel(s.role)}</span>${s.active===false?' · '+t('inactive'):''}</span><span><button onclick="resetPin('${s.id}')">${t('resetPin')}</button> <button onclick="toggleStaff('${s.id}')">${s.active===false?t('activate'):t('deactivate')}</button></span></div>`).join('')||'<p class="muted">'+t('noStaff')+'</p>'}
+function renderStaff(){const icons={Owner:'👑',Billing:'🧾',Kitchen:'👨‍🍳'};$('accountCards').innerHTML=ACCOUNT_TYPES.map(r=>`<div class="account-card acct-${r.toLowerCase()}"><b>${icons[r]} ${roleLabel(r)}</b><span>${S.staff.filter(s=>s.role===r&&s.active!==false).length} ${t('activeAccounts')}</span><small>${t('acct'+r+'Desc')}</small></div>`).join('');$('staffList').innerHTML=S.staff.map(s=>`<div class="staff-row"><span><b>${s.name}</b> <span class="role-badge">${roleLabel(s.role)}</span>${s.active===false?' · '+t('inactive'):''}</span><span>${s.demo?'':`<button onclick="resetPin('${s.id}')">${t('resetPin')}</button> <button onclick="toggleStaff('${s.id}')">${s.active===false?t('activate'):t('deactivate')}</button>`}</span></div>`).join('')||'<p class="muted">'+t('noStaff')+'</p>'}
 function renderAudit(){$('auditList').innerHTML=S.audit.slice(0,30).map(a=>`<div class="audit-row"><span>${a.action}<br><small class="muted">${a.by}</small></span><small>${new Date(a.at).toLocaleString()}</small></div>`).join('')||'<p class="muted">'+t('noActivity')+'</p>'}
-window.toggleStaff=id=>{if(role()!=='Owner')return toast(t('ownerOnly'));const s=S.staff.find(x=>x.id===id);if(s.id===session.staffId)return toast(t('cannotDeactivateSelf'));if(s.role==='Owner'&&s.active!==false&&S.staff.filter(x=>x.role==='Owner'&&x.active!==false).length<2)return toast(t('keepOneOwner'));s.active=s.active===false?true:false;audit((s.active?'Activated ':'Deactivated ')+s.name);render()};
-window.resetPin=async id=>{if(role()!=='Owner')return toast(t('ownerOnly'));const s=S.staff.find(x=>x.id===id);const p=prompt(t('newPinFor')+s.name+' (4–6)');if(p===null)return;if(!pinOk(p))return toast(t('pinDigits'));s.salt=newSalt();s.pinHash=await hashPin(s.salt,p);audit('PIN reset for '+s.name);render();toast(t('pinUpdated'))};
+window.toggleStaff=id=>{if(role()!=='Owner'||id===DEMO_ACCOUNT.id)return toast(t('ownerOnly'));const s=S.staff.find(x=>x.id===id);if(s.id===session.staffId)return toast(t('cannotDeactivateSelf'));if(s.role==='Owner'&&s.active!==false&&S.staff.filter(x=>x.role==='Owner'&&x.active!==false).length<2)return toast(t('keepOneOwner'));s.active=s.active===false?true:false;audit((s.active?'Activated ':'Deactivated ')+s.name);render()};
+window.resetPin=async id=>{if(role()!=='Owner'||id===DEMO_ACCOUNT.id)return toast(t('ownerOnly'));const s=S.staff.find(x=>x.id===id);const p=prompt(t('newPinFor')+s.name+' (4–6)');if(p===null)return;if(!pinOk(p))return toast(t('pinDigits'));s.salt=newSalt();s.pinHash=await hashPin(s.salt,p);audit('PIN reset for '+s.name);render();toast(t('pinUpdated'))};
 $('addStaff').onclick=async()=>{if(role()!=='Owner')return toast(t('ownerOnly'));const name=$('staffName').value.trim(),pin=$('staffPin').value;if(!name)return toast(t('enterStaffName'));if(!pinOk(pin))return toast(t('pinDigits'));S.staff.push(await makeStaff(name,$('staffRole').value,pin));audit('Staff added: '+name+' ('+$('staffRole').value+')');$('staffName').value='';$('staffPin').value='';render();toast(t('staffAdded'))};
 
 function render(){ $('shopName').textContent=S.settings.name;
+ const mb=$('memberBanner');
+ if(tenantCode!==DEMO_CODE&&loginRestaurant){const ms=membershipStatus(loginRestaurant);mb.hidden=false;mb.textContent=(ms==='grace'?t('graceWarning')+' ':'')+t('membershipUntil')+new Date(loginRestaurant.expiresAt).toLocaleDateString()}else mb.hidden=true;
  const busy=[...Array(S.settings.tables)].filter((_,i)=>tableState(i+1)!=='free').length;
  $('tableStats').innerHTML=`<div class="stat"><b>${S.settings.tables-busy}</b>${t('freeTables')}</div><div class="stat"><b>${busy}</b>${t('busy')}</div><div class="stat"><b>${S.orders.filter(o=>o.status==='kitchen').length}</b>${t('inKitchen')}</div><div class="stat"><b>${money(S.orders.filter(o=>o.status==='paid').reduce((a,o)=>a+o.total,0))}</b>${t('sales')}</div>`;
  $('tableGrid').innerHTML=[...Array(S.settings.tables)].map((_,i)=>{const n=i+1,st=tableState(n),o=S.orders.find(o=>o.table==n&&o.status!=='paid');return `<div class="table-card ${st==='free'?'free':st==='ready'?'ready':'busy'}" onclick="pickTable(${n})"><h3>🪑 ${t('table')} ${n}</h3><p>${st==='free'?t('free'):st==='ready'?t('readyServe'):'👨‍🍳 '+statusLabel(st)}</p>${o?`<b>${money(o.total)}</b> · ${o.items.reduce((a,i)=>a+i.qty,0)} ${t('items')}`:''}</div>`}).join('');
@@ -90,11 +120,20 @@ $('sendKitchen').onclick=()=>{const o=makeOrder('kitchen');if(o){render();switch
 $('checkout').onclick=()=>{if(!canBill())return toast(t('billingOnly'));const ct=totals(S.cart);const paid=+$('paidAmt').value||ct.total;if(paid<ct.total)return toast(t('paidLess'));const o=makeOrder('paid');if(o){o.method=$('payMethod').value;audit('Bill paid #'+o.id+' '+money(o.total)+' via '+o.method+(o.discount>0?' · discount −'+money(o.discount):''));o.paid=paid;o.change=paid-o.total;render();toast(t('billPaidChange')+money(o.change))}};
 $('addMenu').onclick=()=>{if(!canMenu())return toast(t('ownerOnly'));if(!$('newName').value||!$('newPrice').value)return toast(t('namePrice'));const full=+$('newPrice').value,quarter=+$('newPriceQ').value||null,half=+$('newPriceH').value||null;if((quarter&&quarter>=full)||(half&&half>=full)||(quarter&&half&&quarter>=half))return toast(t('portionOrder'));S.menu.push({id:'m'+Date.now(),name:$('newName').value,cat:$('newCat').value||'Main',price:full,portions:{quarter,half,full},time:+$('newTime').value||10});['newName','newCat','newPrice','newPriceQ','newPriceH','newTime'].forEach(id=>$(id).value='');audit('Menu item added');render()};
 $('saveSettings').onclick=()=>{if(role()!=='Owner')return toast(t('ownerOnly'));audit('Settings saved');S.settings={name:$('setName').value,vat:+$('setVat').value,service:+$('setService').value,tables:Math.min(60,Math.max(1,+$('setTables').value||12)),maxDiscount:Math.min(100,Math.max(0,+$('setMaxDiscount').value||0))};render();toast(t('saved'))};
-$('resetDemo').onclick=()=>{if(role()!=='Owner')return toast(t('ownerOnly'));if(confirm(t('resetConfirm'))){S=seed();session=null;sessionStorage.removeItem('restaurant_pos_session');save();showLogin(t('resetDone'))}};
+$('resetDemo').onclick=()=>{if(role()!=='Owner'||tenantCode!==DEMO_CODE)return toast(t('ownerOnly'));if(confirm(t('resetConfirm'))){S=seed();session=null;sessionStorage.removeItem('restaurant_pos_session');save();showLogin(t('resetDone'))}};
 $('langBtn').onclick=()=>{S.lang=S.lang==='bn'?'en':'bn';save();if(!$('loginOverlay').hidden)showLogin();else render()};
 $('loginLangBtn').onclick=()=>{S.lang=S.lang==='bn'?'en':'bn';save();showLogin()};
 $('exportCsv').onclick=()=>{if(!canBill())return toast(t('notAllowedRole'));const csv='id,table,type,status,items,subtotal,discount,vat,service,total,method\n'+S.orders.map(o=>[o.id,o.table,o.type,o.status,'"'+o.items.map(i=>i.qty+' x '+i.name+(i.hasPortions?' ('+(i.portion||'full')+')':'')).join('; ').replace(/"/g,'')+'"',Math.round(o.sub||0),Math.round(o.discount||0),Math.round(o.vat||0),Math.round(o.service||0),Math.round(o.total),o.method||''].join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='restaurant-orders.csv';a.click()};
 let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').hidden=false});$('installBtn').onclick=()=>deferred&&deferred.prompt();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-if(migratedAccounts){audit('Accounts migrated to Owner/Billing/Kitchen ('+migratedAccounts+')');save()}applyLang();if(validSession())enterApp();else showLogin();
+if(migratedAccounts){audit('Accounts migrated to Owner/Billing/Kitchen ('+migratedAccounts+')');save()}applyLang();
+(function restoreSession(){
+ if(session&&(session.tenantCode||DEMO_CODE)!==DEMO_CODE){
+  const r=findRestaurant(localStorage,session.tenantCode);
+  const ms=r?membershipStatus(r):'missing';
+  if(ms==='expired'||ms==='inactive'||ms==='missing'){session=null;sessionStorage.removeItem('restaurant_pos_session');loadTenant(DEMO_CODE,seed);showLogin(t(ms==='inactive'?'membershipInactive':'membershipExpired'));return}
+  loginRestaurant=r;loadTenant(session.tenantCode,()=>blankSeed(r.name,{id:'owner-'+r.code,name:r.ownerName,role:'Owner',salt:r.ownerSalt,pinHash:r.ownerPinHash,active:true,createdAt:r.createdAt}));applyLang();
+ }
+ if(validSession())enterApp();else showLogin();
+})();
 if(typeof module!=='undefined')module.exports={totals,seed,ROLE_TABS,SESSION_HOURS,pinOk};

@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Restaurant POS — Backend Management</title><link rel="stylesheet" href="styles.css?v=8"><style>
+.backend{max-width:980px;margin:auto;padding:14px}.backend .card{margin-bottom:12px}
+.chip-status{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;border:1px solid}
+.st-active{background:#ecfdf5;color:#14532d;border-color:#86efac}.st-grace{background:#fffbeb;color:#92400e;border-color:#fde68a}
+.st-expired,.st-inactive{background:#fff1f2;color:#9f1239;border-color:#fda4af}
+.rest-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #eee}
+.rest-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rest-actions button,.rest-actions select{min-height:40px;padding:7px 10px}
+@media(max-width:700px){.backend{padding:10px 10px 30px}.rest-row{flex-direction:column}.rest-actions button{flex:1 1 30%}}
+</style></head>
+<body>
+<header><div><h1>🛠️ Restaurant POS Backend</h1><small>Operator only · membership management</small></div>
+<div class="head-actions"><a href="index.html"><button type="button">🍽️ Open POS</button></a></div></header>
+<main class="backend">
+<div class="card" id="lockCard">
+<h2 id="lockTitle">Operator sign in</h2>
+<p class="muted" id="lockNote">This page creates real restaurant access. The public POS has no account creation form — only the Shohan demo account.</p>
+<label>Operator PIN (4–6 digits) <input id="opPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></label>
+<label id="opPin2Wrap" hidden>Confirm operator PIN <input id="opPin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
+<button id="opBtn" class="primary big" style="width:100%">Unlock backend</button>
+<p class="muted" id="lockMsg"></p>
+</div>
+
+<div id="backendMain" hidden>
+<div class="stats" id="backendStats"></div>
+
+<div class="card"><h2>➕ Create restaurant access</h2>
+<p class="muted">The restaurant starts completely blank — no demo menu, orders or staff. First sign-in is Owner only; the owner then adds Billing and Kitchen accounts inside the POS.</p>
+<div class="row">
+<input id="rName" placeholder="Restaurant name">
+<input id="rCode" placeholder="Restaurant code (e.g. MADINA-01)" style="text-transform:uppercase">
+<input id="rOwner" placeholder="Owner name">
+<input id="rPin" type="password" inputmode="numeric" maxlength="6" placeholder="Owner PIN 4–6 digits">
+<select id="rPlan"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option><option value="24">24 months</option></select>
+<button id="createRest" class="primary">Create restaurant</button>
+</div><p class="muted" id="createMsg"></p></div>
+
+<div class="card"><h2>🍽️ Restaurants</h2>
+<div class="row"><input id="searchRest" placeholder="🔎 Search name or code">
+<select id="extendMonths"><option value="1">Extend 1 month</option><option value="3">Extend 3 months</option><option value="6">Extend 6 months</option><option value="12">Extend 12 months</option><option value="24">Extend 24 months</option></select>
+<button id="exportBackend">Export JSON (no PINs)</button>
+<button id="lockBackend">🔒 Lock backend</button></div>
+<div id="restList"></div></div>
+
+<div class="card"><h2>🗄️ Online database</h2>
+<p class="muted">Separate from Super Shop POS. Until the Apps Script in <b>apps-script/Code.gs</b> is deployed on a new Google Sheet (“Restaurant POS — HQ”), this backend and the POS share this browser’s storage, so create access on the same device/browser the restaurant signs in from. After deployment, the Sheet becomes the online database and this page talks to it with the operator key kept in Script Properties — never in this page or the repo. See DATABASE-PLAN.md.</p>
+</div>
+</div>
+</main><div id="toast"></div>
+<script src="membership.js?v=8"></script><script src="backend.js?v=8"></script></body></html>

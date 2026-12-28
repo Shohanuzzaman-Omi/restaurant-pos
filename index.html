@@ -1,14 +1,13 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Restaurant POS — Demo</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=7"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Restaurant POS — Demo</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=8"></head>
 <body>
 <div id="loginOverlay"><div class="login-card">
 <h2>🍽️ <span id="loginShop">Dhaka Dine Restaurant</span></h2>
 <p class="muted" id="loginHint" data-i18n="signInHint">Sign in with your staff PIN</p>
-<div id="setupBox" hidden>
-<label><span data-i18n="ownerName">Owner name</span> <input id="setupName" autocomplete="name" data-i18n-ph="yourName" placeholder="Your name"></label>
-<label><span data-i18n="createPin">Create PIN (4–6 digits)</span> <input id="setupPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
-<label><span data-i18n="confirmPin">Confirm PIN</span> <input id="setupPin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
-<button id="setupBtn" class="primary big" data-i18n="createOwner">Create owner &amp; sign in</button>
-<p class="muted" data-i18n="setupNote">First setup only. No default PIN exists — keep this PIN private.</p></div>
+<button id="demoBtn" class="primary big" data-i18n="demoEnter">▶ Enter demo — Shohan (Owner)</button>
+<p class="muted" data-i18n="demoNote">Demo only: sample menu and orders, sync off. Real restaurant access is created by the operator in backend management — there is no public account creation.</p>
+<label><span data-i18n="restaurantCode">Restaurant code</span> <input id="restCode" autocomplete="off" style="text-transform:uppercase" data-i18n-ph="codePh" placeholder="e.g. MADINA-01"></label>
+<button id="verifyCodeBtn" class="big" data-i18n="verifyCode">Verify code</button>
+<p class="muted" id="codeMsg"></p>
 <div id="loginBox">
 <label><span data-i18n="staff">Staff</span> <select id="loginStaff"></select></label>
 <label><span data-i18n="pin">PIN</span> <input id="loginPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••"></label>
@@ -25,6 +24,7 @@
 <button data-tab="settings">⚙️ <span data-i18n="tabSettings">Settings</span></button>
 </nav>
 <main>
+<div id="memberBanner" class="member-banner" hidden></div>
 <section id="tab-tables" class="screen active"><div class="stats" id="tableStats"></div><div id="tableGrid" class="grid"></div></section>
 <section id="tab-order" class="screen"><div class="order-layout">
 <div><div class="row"><select id="orderTable"></select><select id="orderType"><option value="dine" data-i18n="dineIn">Dine-in</option><option value="takeaway" data-i18n="takeaway">Takeaway</option><option value="delivery" data-i18n="delivery">Delivery</option></select><input id="custName" data-i18n-ph="customerGuest" placeholder="Customer / Guest"><input id="custPhone" inputmode="tel" data-i18n-ph="phone" placeholder="Phone"></div>
@@ -52,4 +52,4 @@
 <div class="card" id="auditCard"><h2 data-i18n="activityLog">🕘 Activity log</h2><div id="auditList"></div></div>
 </section>
 </main><div id="toast"></div>
-<script src="i18n.js?v=7"></script><script src="billing.js?v=7"></script><script src="accounts.js?v=7"></script><script src="portions.js?v=7"></script><script src="app.js?v=7"></script></body></html>
+<script src="i18n.js?v=8"></script><script src="billing.js?v=8"></script><script src="accounts.js?v=8"></script><script src="portions.js?v=8"></script><script src="membership.js?v=8"></script><script src="app.js?v=8"></script></body></html>
