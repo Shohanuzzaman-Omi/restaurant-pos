@@ -12,8 +12,11 @@ ok(js.includes("lang:'en'"),'English default for new installs');
 ok(!/pin\s*[:=]\s*['"]\d{4,6}['"]/.test(js),'no default PIN in code');
 ok(js.includes('pinHash')&&js.includes('SHA-256'),'PINs hashed with salt');
 ok(js.includes('salt'),'per-staff salt');
-['Owner','Manager','Cashier','Waiter','Kitchen'].forEach(r=>ok(js.includes(r+':['),'role tabs '+r));
-ok(js.includes("Kitchen:['kitchen']"),'kitchen sees kitchen only');
+const acct=require('../accounts.js');
+ok(JSON.stringify(acct.ACCOUNT_TYPES)===JSON.stringify(['Owner','Billing','Kitchen']),'exactly three account types');
+ok(JSON.stringify(acct.ROLE_TABS.Kitchen)===JSON.stringify(['kitchen']),'kitchen sees kitchen only');
+ok(!acct.ROLE_TABS.Billing.includes('settings')&&!acct.ROLE_TABS.Billing.includes('menu'),'billing has no menu/settings');
+ok(acct.ROLE_TABS.Owner.length===6,'owner sees everything');
 ok(js.includes('failCount>=5')&&js.includes('lockUntil'),'wrong-PIN lockout');
 ok(js.includes('SESSION_HOURS')&&js.includes('expiresAt'),'session expiry');
 ok(js.includes('restaurant_pos_session'),'separate session key');
@@ -21,7 +24,7 @@ ok(js.includes('canBill')&&js.includes('canMenu'),'action role guards');
 ok(html.includes('staffCard')&&html.includes('auditCard'),'staff + audit UI');
 ok(js.includes('audit('),'audit logging');
 ok(css.includes('#loginOverlay'),'login overlay styled');
-ok(html.includes('app.js?v=4')&&html.includes('i18n.js?v=4')&&html.includes('billing.js?v=4'),'cache-busted app + i18n + billing');
+ok(html.includes('app.js?v=5')&&html.includes('i18n.js?v=5')&&html.includes('billing.js?v=5')&&html.includes('accounts.js?v=5'),'cache-busted v5 incl accounts');
 // Run 2: complete EN/BN toggle, English default, no mixed UI
 const {I18N}=require('../i18n.js');
 const enK=Object.keys(I18N.en).sort(),bnK=Object.keys(I18N.bn).sort();
@@ -29,7 +32,7 @@ ok(JSON.stringify(enK)===JSON.stringify(bnK),'EN/BN dictionary key parity ('+enK
 ok(enK.every(k=>I18N.en[k]&&I18N.bn[k]),'no empty translation');
 ok((html.match(/data-i18n=/g)||[]).length>=50,'static UI tagged for translation');
 ok((html.match(/data-i18n-ph=/g)||[]).length>=10,'placeholders tagged for translation');
-const used=[...new Set([...(html+js).matchAll(/(?:data-i18n(?:-ph)?="|\bt\(')([A-Za-z0-9]+)/g)].map(m=>m[1]))].filter(k=>!['role','status','type'].includes(k));
+const used=[...new Set([...(html+js).matchAll(/(?:data-i18n(?:-ph)?="|\bt\(')([A-Za-z0-9]+)/g)].map(m=>m[1]))].filter(k=>!['role','status','type','acct'].includes(k));
 ok(used.every(k=>k in I18N.en),'every used key exists: '+used.filter(k=>!(k in I18N.en)).join(','));
 ok(!html.includes('data-bn'),'old tab-only translation removed');
 ok(!js.includes('Menu থেকে'),'no mixed-language cart hint');
@@ -37,7 +40,8 @@ ok(html.includes('loginLangBtn'),'language toggle on login screen too');
 ok(js.includes("if(S.lang!=='bn')S.lang='en'"),'English default enforced');
 ok(js.includes('roleLabel')&&js.includes('statusLabel')&&js.includes('typeLabel'),'roles/status/order-type labels translated');
 ok(!/toast\('[A-Z]/.test(js),'no hardcoded English toast');
-['Owner','Manager','Cashier','Waiter','Kitchen'].forEach(r=>ok('role'+r in I18N.en&&'role'+r in I18N.bn,'role label '+r));
+['Owner','Billing','Kitchen'].forEach(r=>ok('role'+r in I18N.en&&'role'+r in I18N.bn,'role label '+r));
+ok(!('roleManager' in I18N.en)&&!('roleCashier' in I18N.en)&&!('roleWaiter' in I18N.en),'legacy role labels gone');
 ['Kitchen','Ready','Served','Paid'].forEach(s=>ok('status'+s in I18N.bn,'status label '+s));
 ['Dine','Takeaway','Delivery'].forEach(s=>ok('type'+s in I18N.bn,'type label '+s));
 // Run 3: discount option + automation bridges
@@ -48,7 +52,7 @@ ok(near(b.discount,100)&&near(b.vat,45)&&near(b.service,45)&&near(b.total,990),'
 b=calcBill({sub:1000,vatPct:5,servicePct:5,discountType:'amt',discountValue:250,maxDiscountPct:null});
 ok(near(b.discount,250)&&near(b.total,825),'fixed-amount discount');
 b=calcBill({sub:1000,vatPct:5,servicePct:5,discountType:'pct',discountValue:50,maxDiscountPct:20});
-ok(near(b.discount,200)&&b.capped,'cashier cap 20% enforced + flagged');
+ok(near(b.discount,200)&&b.capped,'billing cap 20% enforced + flagged');
 b=calcBill({sub:1000,vatPct:0,servicePct:0,discountType:'amt',discountValue:9999,maxDiscountPct:null});
 ok(near(b.discount,1000)&&near(b.total,0),'discount never exceeds subtotal');
 b=calcBill({sub:500,vatPct:5,servicePct:5,discountType:'pct',discountValue:0,maxDiscountPct:20});
@@ -56,10 +60,25 @@ ok(near(b.discount,0)&&near(b.total,550)&&!b.capped,'no discount = plain VAT+ser
 ok(near(changeDue(990,1000).change,10)&&near(changeDue(990,900).due,90),'change/due bridge');
 ok(html.includes('discountBox')&&html.includes('discType')&&html.includes('setDiscPct(10)'),'discount UI + quick chips');
 ok(html.includes('setMaxDiscount'),'cashier max discount in settings');
-ok(js.includes("role()==='Cashier'?S.settings.maxDiscount:null"),'cap applies to cashier only');
+ok(js.includes("role()==='Billing'?S.settings.maxDiscount:null"),'cap applies to billing only');
 ok(js.includes("$('discountBox').style.display=canBill()"),'discount gated to billing roles');
 ok(js.includes('renderTotals')&&js.includes("$('paidAmt').oninput=renderTotals"),'live totals + change/due bridge');
 ok(js.includes('totalDiscount')&&js.includes('subtotal,discount,vat,service,total,method'),'reports + CSV carry discount');
 ok(js.includes("S.discount={type:'pct',value:0}"),'discount resets after order/clear');
 ['discount','percent','amountTk','maxDiscountPct','totalDiscount','change','due'].forEach(k=>ok(k in I18N.en&&k in I18N.bn,'discount label '+k));
+
+// Run 4: three account types (Owner / Billing / Kitchen)
+ok(acct.normalizeRole('Manager')==='Billing'&&acct.normalizeRole('Cashier')==='Billing'&&acct.normalizeRole('Waiter')==='Billing','legacy roles migrate to Billing');
+ok(acct.normalizeRole('Owner')==='Owner'&&acct.normalizeRole('Kitchen')==='Kitchen'&&acct.normalizeRole('Billing')==='Billing','current roles unchanged');
+ok(acct.normalizeRole('Bogus')==='Kitchen','unknown role = least privilege');
+const legacy=[{name:'A',role:'Manager'},{name:'B',role:'Cashier'},{name:'C',role:'Waiter'},{name:'D',role:'Owner'},{name:'E',role:'Kitchen'}];
+ok(acct.migrateStaff(legacy)===3&&legacy.map(x=>x.role).join()=== 'Billing,Billing,Billing,Owner,Kitchen','staff migration keeps PIN logins, 3 changed');
+ok(acct.SESSION_HOURS.Owner===8&&acct.SESSION_HOURS.Billing===12&&acct.SESSION_HOURS.Kitchen===12,'session hours per account type');
+ok(html.includes('accountCards')&&html.includes('value="Billing"')&&!html.includes('value="Manager"')&&!html.includes('value="Waiter"'),'staff form offers only three account types');
+ok(js.includes('optgroup')&&js.includes('ACCOUNT_TYPES.map'),'login grouped by account type');
+ok(js.includes("const canBill=()=>['Owner','Billing'].includes(role())"),'billing + owner can bill');
+ok(js.includes("const canMenu=()=>role()==='Owner'"),'menu is owner only now');
+ok(!/Manager|Cashier|Waiter/.test(js+html),'no legacy role names in app/html');
+['roleBilling','acctOwnerDesc','acctBillingDesc','acctKitchenDesc','activeAccounts','billingOnly'].forEach(k=>ok(k in I18N.en&&k in I18N.bn,'account label '+k));
+ok(css.includes('.account-cards')&&css.includes('@media(max-width:640px){.account-cards'),'account cards responsive');
 console.log(n+' tests pass');
