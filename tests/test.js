@@ -24,7 +24,7 @@ ok(js.includes('canBill')&&js.includes('canMenu'),'action role guards');
 ok(html.includes('staffCard')&&html.includes('auditCard'),'staff + audit UI');
 ok(js.includes('audit('),'audit logging');
 ok(css.includes('#loginOverlay'),'login overlay styled');
-ok(html.includes('app.js?v=6')&&html.includes('i18n.js?v=6')&&html.includes('billing.js?v=6')&&html.includes('accounts.js?v=6'),'cache-busted v6 incl portions');
+ok(html.includes('app.js?v=7')&&html.includes('styles.css?v=7'),'cache-busted v7 mobile fix');
 // Run 2: complete EN/BN toggle, English default, no mixed UI
 const {I18N}=require('../i18n.js');
 const enK=Object.keys(I18N.en).sort(),bnK=Object.keys(I18N.bn).sort();
@@ -95,5 +95,24 @@ ok(js.includes("addCart('${m.id}','full')")&&js.includes('portion-chip'),'menu c
 ok(js.includes('newPriceQ')&&html.includes('newPriceQ')&&html.includes('newPriceH'),'menu form quarter/half/full prices');
 ok(js.includes('portionOrder')&&js.includes('hasPortions'),'portion validation + cart/kitchen portion labels');
 ['quarter','half','full','quarterPrice','halfPrice','fullPrice','portionHint','portionOrder'].forEach(k=>ok(k in I18N.en&&k in I18N.bn,'portion label '+k));
+
+// Run 6: urgent mobile responsive fix (compact nav/header, no overlap)
+const mob=css.slice(css.indexOf('Run 6'));
+ok(mob.includes('@media(max-width:700px)'),'mobile breakpoint present');
+ok(mob.includes('overflow-x:clip'),'no horizontal overflow');
+ok(mob.includes('nav button span{display:block'),'bottom nav icon-over-label, labels cannot overlap');
+ok(mob.includes('nav button{flex:1 1 0;min-width:0'),'six nav tabs share phone width equally');
+ok(mob.includes('header h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'),'compact one-line header title');
+ok(mob.includes('.staff-chip{display:none}'),'staff chip hidden on phone header');
+ok(mob.includes('.grid{grid-template-columns:repeat(2,1fr)'),'tables 2 per row on phone');
+ok(mob.includes('.menu-grid{grid-template-columns:repeat(2,1fr)'),'menu 2 per row on phone');
+ok(mob.includes('.stats{grid-template-columns:1fr 1fr'),'stats 2x2 on phone');
+ok(mob.includes('.row>*{flex:1 1 44%}'),'form inputs 2 per row, not squeezed 4-across');
+ok(mob.includes('#catRow{flex-wrap:nowrap;overflow-x:auto'),'category chips scroll sideways');
+ok(mob.includes('#kitchenList{grid-template-columns:1fr'),'kitchen cards full width on phone');
+ok(mob.includes('font-size:16px'),'16px inputs stop phone auto-zoom');
+ok(mob.includes('env(safe-area-inset-bottom)'),'bottom nav respects phone safe area');
+ok(mob.includes('@media(max-width:380px)'),'small-phone (360px) tweaks');
+ok(html.includes('width=device-width,initial-scale=1'),'viewport meta present');
 
 console.log(n+' tests pass');
