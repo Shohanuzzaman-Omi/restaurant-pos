@@ -7,3 +7,5 @@ Demo data: browser localStorage `restaurant_pos_v1` only. Live Super Shop POS un
 Publish: new GitHub repo `restaurant-pos`, Pages main/root. See DATABASE-PLAN.md for separate Sheet/Apps Script clone.
 
 Run 1 (2026-12-28): staff PIN login + roles (Owner/Manager/Cashier/Waiter/Kitchen), first-run owner setup with no default PIN, lockout, session expiry, audit log. See UPGRADE-LOG.md.
+
+Run 2 (2026-12-28): complete EN/BN toggle via i18n.js (104 keys, parity-tested), English default, toggle on login screen too, no mixed-language UI. See UPGRADE-LOG.md.

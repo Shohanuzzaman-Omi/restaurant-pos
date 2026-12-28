@@ -1,51 +1,51 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Restaurant POS — Demo</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=2"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Restaurant POS — Demo</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=3"></head>
 <body>
 <div id="loginOverlay"><div class="login-card">
 <h2>🍽️ <span id="loginShop">Dhaka Dine Restaurant</span></h2>
-<p class="muted" id="loginHint">Sign in with your staff PIN</p>
+<p class="muted" id="loginHint" data-i18n="signInHint">Sign in with your staff PIN</p>
 <div id="setupBox" hidden>
-<label>Owner name <input id="setupName" autocomplete="name" placeholder="Your name"></label>
-<label>Create PIN (4–6 digits) <input id="setupPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
-<label>Confirm PIN <input id="setupPin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
-<button id="setupBtn" class="primary big">Create owner &amp; sign in</button>
-<p class="muted">First setup only. No default PIN exists — keep this PIN private.</p></div>
+<label><span data-i18n="ownerName">Owner name</span> <input id="setupName" autocomplete="name" data-i18n-ph="yourName" placeholder="Your name"></label>
+<label><span data-i18n="createPin">Create PIN (4–6 digits)</span> <input id="setupPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
+<label><span data-i18n="confirmPin">Confirm PIN</span> <input id="setupPin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
+<button id="setupBtn" class="primary big" data-i18n="createOwner">Create owner &amp; sign in</button>
+<p class="muted" data-i18n="setupNote">First setup only. No default PIN exists — keep this PIN private.</p></div>
 <div id="loginBox">
-<label>Staff <select id="loginStaff"></select></label>
-<label>PIN <input id="loginPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••"></label>
-<button id="loginBtn" class="primary big">Sign in</button>
+<label><span data-i18n="staff">Staff</span> <select id="loginStaff"></select></label>
+<label><span data-i18n="pin">PIN</span> <input id="loginPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••"></label>
+<button id="loginBtn" class="primary big" data-i18n="signIn">Sign in</button><button id="loginLangBtn" class="big">বাংলা</button>
 <p class="muted" id="loginMsg"></p></div>
 </div></div>
-<header><div><h1>🍽️ <span id="shopName">Dhaka Dine Restaurant</span></h1><small>Restaurant POS · Demo</small></div><div class="head-actions"><span id="staffChip" class="staff-chip"></span><button id="lockBtn">🔒 Lock</button><button id="langBtn">বাংলা</button><button id="installBtn" hidden>📲 Install</button></div></header>
+<header><div><h1>🍽️ <span id="shopName">Dhaka Dine Restaurant</span></h1><small><span data-i18n="appTagline">Restaurant POS</span> · Demo</small></div><div class="head-actions"><span id="staffChip" class="staff-chip"></span><button id="lockBtn" data-i18n="lock">🔒 Lock</button><button id="langBtn">বাংলা</button><button id="installBtn" hidden data-i18n="install">📲 Install</button></div></header>
 <nav id="tabs">
-<button data-tab="tables" class="active">🪑 <span data-bn="টেবিল" data-en="Tables">টেবিল</span></button>
-<button data-tab="order">🧾 <span data-bn="অর্ডার" data-en="Order">অর্ডার</span></button>
-<button data-tab="kitchen">👨‍🍳 <span data-bn="কিচেন" data-en="Kitchen">কিচেন</span> <b id="kotBadge"></b></button>
-<button data-tab="menu">📖 <span data-bn="মেনু" data-en="Menu">মেনু</span></button>
-<button data-tab="reports">📊 <span data-bn="রিপোর্ট" data-en="Reports">রিপোর্ট</span></button>
-<button data-tab="settings">⚙️ <span data-bn="সেটিংস" data-en="Settings">সেটিংস</span></button>
+<button data-tab="tables" class="active">🪑 <span data-i18n="tabTables">Tables</span></button>
+<button data-tab="order">🧾 <span data-i18n="tabOrder">Order</span></button>
+<button data-tab="kitchen">👨‍🍳 <span data-i18n="tabKitchen">Kitchen</span> <b id="kotBadge"></b></button>
+<button data-tab="menu">📖 <span data-i18n="tabMenu">Menu</span></button>
+<button data-tab="reports">📊 <span data-i18n="tabReports">Reports</span></button>
+<button data-tab="settings">⚙️ <span data-i18n="tabSettings">Settings</span></button>
 </nav>
 <main>
 <section id="tab-tables" class="screen active"><div class="stats" id="tableStats"></div><div id="tableGrid" class="grid"></div></section>
 <section id="tab-order" class="screen"><div class="order-layout">
-<div><div class="row"><select id="orderTable"></select><select id="orderType"><option value="dine">Dine-in</option><option value="takeaway">Takeaway</option><option value="delivery">Delivery</option></select><input id="custName" placeholder="Customer / Guest"><input id="custPhone" inputmode="tel" placeholder="Phone"></div>
-<div class="row" id="catRow"></div><input id="menuSearch" placeholder="🔎 Menu search"><div id="menuGrid" class="menu-grid"></div></div>
-<aside class="cart"><h2>🧾 Current order</h2><div id="cartItems"></div>
-<label>Note <input id="orderNote" placeholder="Less spicy"></label>
+<div><div class="row"><select id="orderTable"></select><select id="orderType"><option value="dine" data-i18n="dineIn">Dine-in</option><option value="takeaway" data-i18n="takeaway">Takeaway</option><option value="delivery" data-i18n="delivery">Delivery</option></select><input id="custName" data-i18n-ph="customerGuest" placeholder="Customer / Guest"><input id="custPhone" inputmode="tel" data-i18n-ph="phone" placeholder="Phone"></div>
+<div class="row" id="catRow"></div><input id="menuSearch" data-i18n-ph="menuSearch" placeholder="🔎 Menu search"><div id="menuGrid" class="menu-grid"></div></div>
+<aside class="cart"><h2 data-i18n="currentOrder">🧾 Current order</h2><div id="cartItems"></div>
+<label><span data-i18n="note">Note</span> <input id="orderNote" data-i18n-ph="notePh" placeholder="Less spicy"></label>
 <div class="totals" id="cartTotals"></div>
-<div class="row"><button id="sendKitchen" class="primary">👨‍🍳 Send to Kitchen (KOT)</button><button id="clearCart">Clear</button></div>
-<div class="pay"><select id="payMethod"><option>Cash</option><option>bKash</option><option>Nagad</option><option>Card</option></select><input id="paidAmt" type="number" inputmode="decimal" placeholder="Paid"><button id="checkout" class="primary">✅ Bill &amp; Pay</button></div>
+<div class="row"><button id="sendKitchen" class="primary" data-i18n="sendKitchen">👨‍🍳 Send to Kitchen (KOT)</button><button id="clearCart" data-i18n="clear">Clear</button></div>
+<div class="pay"><select id="payMethod"><option value="Cash" data-i18n="cash">Cash</option><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Card" data-i18n="card">Card</option></select><input id="paidAmt" type="number" inputmode="decimal" data-i18n-ph="paid" placeholder="Paid"><button id="checkout" class="primary" data-i18n="billPay">✅ Bill &amp; Pay</button></div>
 </aside></div></section>
-<section id="tab-kitchen" class="screen"><h2>👨‍🍳 Kitchen Display (KOT)</h2><div id="kitchenList" class="grid"></div></section>
-<section id="tab-menu" class="screen"><div class="card"><h2>📖 Menu manage</h2><div class="row"><input id="newName" placeholder="Item name"><input id="newCat" placeholder="Category"><input id="newPrice" type="number" placeholder="Price"><input id="newTime" type="number" placeholder="Minutes"><button id="addMenu" class="primary">+ Add</button></div><div id="menuList"></div></div></section>
-<section id="tab-reports" class="screen"><div class="stats" id="reportStats"></div><div class="card"><h2>Orders</h2><div id="orderList"></div><button id="exportCsv">CSV export</button></div></section>
-<section id="tab-settings" class="screen"><div class="card"><h2>⚙️ Settings</h2>
-<label>Restaurant name <input id="setName"></label><label>VAT % <input id="setVat" type="number"></label><label>Service charge % <input id="setService" type="number"></label><label>Tables <input id="setTables" type="number" min="1" max="60"></label>
-<button id="saveSettings" class="primary">Save</button><button id="resetDemo">Reset demo data</button>
-<p class="muted">Database: separate Google Sheet + Apps Script (DATABASE-PLAN.md). Live Super Shop POS data is not touched. Demo key: restaurant_pos_v1.</p></div><div class="card" id="staffCard"><h2>👥 Staff &amp; PIN roles</h2>
-<p class="muted">Owner: everything · Manager: menu, reports, settings · Cashier: tables, order, bill, reports · Waiter: tables, order, kitchen view · Kitchen: kitchen only.</p>
-<div class="row"><input id="staffName" placeholder="Staff name"><select id="staffRole"><option>Manager</option><option>Cashier</option><option>Waiter</option><option>Kitchen</option><option>Owner</option></select><input id="staffPin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN 4–6 digits"><button id="addStaff" class="primary">+ Add staff</button></div>
+<section id="tab-kitchen" class="screen"><h2 data-i18n="kitchenTitle">👨‍🍳 Kitchen Display (KOT)</h2><div id="kitchenList" class="grid"></div></section>
+<section id="tab-menu" class="screen"><div class="card"><h2 data-i18n="menuManage">📖 Menu manage</h2><div class="row"><input id="newName" data-i18n-ph="itemName" placeholder="Item name"><input id="newCat" data-i18n-ph="category" placeholder="Category"><input id="newPrice" type="number" data-i18n-ph="price" placeholder="Price"><input id="newTime" type="number" data-i18n-ph="minutes" placeholder="Minutes"><button id="addMenu" class="primary" data-i18n="add">+ Add</button></div><div id="menuList"></div></div></section>
+<section id="tab-reports" class="screen"><div class="stats" id="reportStats"></div><div class="card"><h2 data-i18n="orders">Orders</h2><div id="orderList"></div><button id="exportCsv" data-i18n="csvExport">CSV export</button></div></section>
+<section id="tab-settings" class="screen"><div class="card"><h2 data-i18n="settingsTitle">⚙️ Settings</h2>
+<label><span data-i18n="restaurantName">Restaurant name</span> <input id="setName"></label><label><span data-i18n="vatPct">VAT %</span> <input id="setVat" type="number"></label><label><span data-i18n="servicePct">Service charge %</span> <input id="setService" type="number"></label><label><span data-i18n="tables">Tables</span> <input id="setTables" type="number" min="1" max="60"></label>
+<button id="saveSettings" class="primary" data-i18n="save">Save</button><button id="resetDemo" data-i18n="resetDemo">Reset demo data</button>
+<p class="muted" data-i18n="dbNote">Database: separate Google Sheet + Apps Script (DATABASE-PLAN.md). Live Super Shop POS data is not touched. Demo key: restaurant_pos_v1.</p></div><div class="card" id="staffCard"><h2 data-i18n="staffTitle">👥 Staff &amp; PIN roles</h2>
+<p class="muted" data-i18n="staffNote">Owner: everything · Manager: menu, reports, settings · Cashier: tables, order, bill, reports · Waiter: tables, order, kitchen view · Kitchen: kitchen only.</p>
+<div class="row"><input id="staffName" data-i18n-ph="staffName" placeholder="Staff name"><select id="staffRole"><option value="Manager" data-i18n="roleManager">Manager</option><option value="Cashier" data-i18n="roleCashier">Cashier</option><option value="Waiter" data-i18n="roleWaiter">Waiter</option><option value="Kitchen" data-i18n="roleKitchen">Kitchen</option><option value="Owner" data-i18n="roleOwner">Owner</option></select><input id="staffPin" type="password" inputmode="numeric" maxlength="6" data-i18n-ph="pinPh" placeholder="PIN 4–6 digits"><button id="addStaff" class="primary" data-i18n="addStaff">+ Add staff</button></div>
 <div id="staffList"></div></div>
-<div class="card" id="auditCard"><h2>🕘 Activity log</h2><div id="auditList"></div></div>
+<div class="card" id="auditCard"><h2 data-i18n="activityLog">🕘 Activity log</h2><div id="auditList"></div></div>
 </section>
 </main><div id="toast"></div>
-<script src="app.js?v=2"></script></body></html>
+<script src="i18n.js?v=3"></script><script src="app.js?v=3"></script></body></html>
