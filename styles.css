@@ -23,3 +23,62 @@ nav button[hidden]{display:none}.staff-row{display:flex;justify-content:space-be
 .portion-chip{flex:1;padding:7px 6px;min-height:38px;font-size:13px;border-radius:999px;background:#fff7ed;border-color:#fdba74;color:#9a3412;white-space:nowrap}
 .portion-chip.default{background:#15803d;border-color:#15803d;color:#fff}
 .portion-tag{background:#ffedd5;color:#9a3412;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800}
+
+/* Run 6 — urgent mobile layout fix: compact header, small bottom nav, no overlap */
+html,body{overflow-x:clip;max-width:100%}
+.head-actions{display:flex;align-items:center;gap:8px;flex:none}
+header>div:first-child{min-width:0}
+.grid>*,.menu-grid>*,.stats>*,.row>*,.order-layout>*{min-width:0}
+#menuSearch{width:100%}
+@media(max-width:700px){
+ header{padding:9px 12px;gap:8px}
+ header h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ header small{font-size:11px;opacity:.85}
+ .head-actions{gap:6px}
+ .head-actions button{padding:7px 10px;min-height:38px;font-size:13px;border-radius:10px}
+ .staff-chip{display:none}
+ nav{bottom:calc(6px + env(safe-area-inset-bottom));left:6px;right:6px;padding:5px;gap:3px;border-radius:18px;overflow:visible}
+ nav button{flex:1 1 0;min-width:0;padding:6px 1px;min-height:50px;font-size:15px;line-height:1.15;border-radius:13px;white-space:normal}
+ nav button span{display:block;font-size:10.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ nav button b{font-size:10.5px}
+ main{padding:10px 10px calc(84px + env(safe-area-inset-bottom))}
+ .stats{grid-template-columns:1fr 1fr;gap:8px}
+ .stat{padding:10px 12px;border-radius:14px}.stat b{font-size:19px}
+ .grid{grid-template-columns:repeat(2,1fr);gap:8px}
+ .table-card,.kot{padding:12px;border-radius:16px}
+ .table-card h3,.kot h3{margin:2px 0 6px;font-size:15px}
+ .table-card p{margin:4px 0}
+ .card,.cart{padding:14px;border-radius:16px;margin-bottom:10px}
+ .screen h2{font-size:18px;margin:8px 0}
+ .order-layout{gap:10px}
+ .row{gap:7px}
+ .row>*{flex:1 1 44%}
+ #catRow{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+ #catRow>*{flex:0 0 auto}
+ .menu-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+ .menu-item{min-height:0;height:auto;padding:10px;border-radius:14px}
+ .menu-item b{font-size:14px;line-height:1.25}
+ .price{font-size:16px}
+ .portion-row{gap:4px}
+ .portion-chip{flex:1 1 30%;padding:5px 2px;min-height:34px;font-size:11px;white-space:normal;line-height:1.2}
+ button,input,select{font-size:16px;padding:10px;min-height:44px;border-radius:11px}
+ .disc-chips button,.qty button{font-size:14px}
+ .qty button{min-height:36px;padding:4px 12px}
+ .cart-line{flex-wrap:wrap;align-items:center}
+ .pay{gap:7px}
+ #loginOverlay{padding:12px}
+ .login-card{padding:20px;border-radius:20px;max-height:94dvh;overflow-y:auto}
+ .login-card h2{font-size:19px}
+ #toast{bottom:calc(80px + env(safe-area-inset-bottom));max-width:92vw;text-align:center}
+ .staff-row,.audit-row{font-size:13px}
+ .account-card{padding:11px}
+ label{margin:8px 0}
+}
+@media(max-width:380px){
+ header h1{font-size:15px}
+ header small{display:none}
+ nav button span{font-size:10px}
+ .stats{grid-template-columns:1fr 1fr}
+ .portion-chip{font-size:10.5px}
+}
+@media(max-width:700px){#kitchenList{grid-template-columns:1fr}.kot button{width:100%}}

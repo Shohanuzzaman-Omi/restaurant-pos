@@ -46,4 +46,13 @@ Separate from Super Shop POS: separate repo, separate storage key `restaurant_po
 - Menu manage (Owner): quarter/half/full price inputs with Quarter < Half < Full validation; menu list shows all portion prices.
 - Full EN/BN labels for new strings (parity passes); cache-bust v6, service worker `restaurant-pos-v6` precaches portions.js.
 - Tests: 104 Node checks pass + DOM flow test, 8 checks (owner setup → quarter chip ৳90 + full card ৳280×2 = subtotal ৳650 → add item with portions → invalid quarter rejected → KOT shows (Quarter) → BN portion labels).
-- Publish: pending verification this run.
+- Publish: LIVE https://shohanuzzaman-omi.github.io/restaurant-pos/ (commits 9d388b5 root + 78f9e36 tests via GitHub web upload, Pages runs #12/#13 success, deployed 2026-12-28 ~16:55 +06; live setup screen EN verified, EN→BN→EN toggle works, portions.js serving quarter/half/full code, no PIN entered). Repo copy of this publish line syncs next run.
+
+## Run 6 — 2026-12-28 — Urgent mobile responsive fix
+- Compact phone header: one-line ellipsis title (16px, 15px under 380px), small tagline, staff chip hidden, Lock/language buttons shrunk to 38px — header no longer takes a big block.
+- Bottom nav rebuilt small: icon-over-label tabs, six tabs share the phone width equally (flex 1 1 0, min-width 0), 10.5px labels with ellipsis, safe-area inset respected — no more oversized/overlapping nav bar.
+- No horizontal overflow anywhere (overflow-x clip + min-width 0 on grid/row children); main bottom padding clears the nav; toast sits above the nav.
+- Phone grids organized: tables 2 per row, menu items 2 per row (portion chips shrink/wrap inside the card), stats 2×2, kitchen KOT cards full width with full-width Ready/Served button.
+- Forms no longer squeezed 4-across: inputs 2 per row, category chips scroll sideways in one row, menu search full width, cart lines wrap, 16px input text stops phone auto-zoom, login card scrolls within 94dvh.
+- Cache-bust v7 (`styles.css?v=7` etc.), service worker `restaurant-pos-v7`.
+- Tests: 120 Node checks pass (16 new mobile-layout assertions: breakpoint, overflow, nav, header, grids, safe area, 360px tweaks).
