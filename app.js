@@ -81,10 +81,10 @@ $('checkout').onclick=()=>{if(!canBill())return toast(t('cashierOnly'));const ct
 $('addMenu').onclick=()=>{if(!canMenu())return toast(t('managerOwnerOnly'));if(!$('newName').value||!$('newPrice').value)return toast(t('namePrice'));S.menu.push({id:'m'+Date.now(),name:$('newName').value,cat:$('newCat').value||'Main',price:+$('newPrice').value,time:+$('newTime').value||10});render()};
 $('saveSettings').onclick=()=>{if(!['Owner','Manager'].includes(role()))return toast(t('managerOwnerOnly'));audit('Settings saved');S.settings={name:$('setName').value,vat:+$('setVat').value,service:+$('setService').value,tables:Math.min(60,Math.max(1,+$('setTables').value||12))};render();toast(t('saved'))};
 $('resetDemo').onclick=()=>{if(role()!=='Owner')return toast(t('ownerOnly'));if(confirm(t('resetConfirm'))){S=seed();session=null;sessionStorage.removeItem('restaurant_pos_session');save();showLogin(t('resetDone'))}};
-$('langBtn').onclick=()=>{S.lang=S.lang==='bn'?'en':'bn';render()};
+$('langBtn').onclick=()=>{S.lang=S.lang==='bn'?'en':'bn';save();if(!$('loginOverlay').hidden)showLogin();else render()};
 $('loginLangBtn').onclick=()=>{S.lang=S.lang==='bn'?'en':'bn';save();showLogin()};
 $('exportCsv').onclick=()=>{if(!['Owner','Manager','Cashier'].includes(role()))return toast(t('notAllowedRole'));const csv='id,table,type,status,total\n'+S.orders.map(o=>[o.id,o.table,o.type,o.status,o.total].join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='restaurant-orders.csv';a.click()};
 let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').hidden=false});$('installBtn').onclick=()=>deferred&&deferred.prompt();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-if(validSession())enterApp();else showLogin();
+applyLang();if(validSession())enterApp();else showLogin();
 if(typeof module!=='undefined')module.exports={totals,seed,ROLE_TABS,SESSION_HOURS,pinOk};
