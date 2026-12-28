@@ -1,0 +1,31 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Restaurant POS — Demo</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=1"></head>
+<body>
+<header><div><h1>🍽️ <span id="shopName">Dhaka Dine Restaurant</span></h1><small>Restaurant POS · Demo</small></div><div class="head-actions"><button id="langBtn">EN</button><button id="installBtn" hidden>📲 Install</button></div></header>
+<nav id="tabs">
+<button data-tab="tables" class="active">🪑 <span data-bn="টেবিল" data-en="Tables">টেবিল</span></button>
+<button data-tab="order">🧾 <span data-bn="অর্ডার" data-en="Order">অর্ডার</span></button>
+<button data-tab="kitchen">👨‍🍳 <span data-bn="কিচেন" data-en="Kitchen">কিচেন</span> <b id="kotBadge"></b></button>
+<button data-tab="menu">📖 <span data-bn="মেনু" data-en="Menu">মেনু</span></button>
+<button data-tab="reports">📊 <span data-bn="রিপোর্ট" data-en="Reports">রিপোর্ট</span></button>
+<button data-tab="settings">⚙️ <span data-bn="সেটিংস" data-en="Settings">সেটিংস</span></button>
+</nav>
+<main>
+<section id="tab-tables" class="screen active"><div class="stats" id="tableStats"></div><div id="tableGrid" class="grid"></div></section>
+<section id="tab-order" class="screen"><div class="order-layout">
+<div><div class="row"><select id="orderTable"></select><select id="orderType"><option value="dine">Dine-in</option><option value="takeaway">Takeaway</option><option value="delivery">Delivery</option></select><input id="custName" placeholder="Customer / Guest"><input id="custPhone" inputmode="tel" placeholder="Phone"></div>
+<div class="row" id="catRow"></div><input id="menuSearch" placeholder="🔎 Menu search"><div id="menuGrid" class="menu-grid"></div></div>
+<aside class="cart"><h2>🧾 Current order</h2><div id="cartItems"></div>
+<label>Note <input id="orderNote" placeholder="Less spicy"></label>
+<div class="totals" id="cartTotals"></div>
+<div class="row"><button id="sendKitchen" class="primary">👨‍🍳 Send to Kitchen (KOT)</button><button id="clearCart">Clear</button></div>
+<div class="pay"><select id="payMethod"><option>Cash</option><option>bKash</option><option>Nagad</option><option>Card</option></select><input id="paidAmt" type="number" inputmode="decimal" placeholder="Paid"><button id="checkout" class="primary">✅ Bill &amp; Pay</button></div>
+</aside></div></section>
+<section id="tab-kitchen" class="screen"><h2>👨‍🍳 Kitchen Display (KOT)</h2><div id="kitchenList" class="grid"></div></section>
+<section id="tab-menu" class="screen"><div class="card"><h2>📖 Menu manage</h2><div class="row"><input id="newName" placeholder="Item name"><input id="newCat" placeholder="Category"><input id="newPrice" type="number" placeholder="Price"><input id="newTime" type="number" placeholder="Minutes"><button id="addMenu" class="primary">+ Add</button></div><div id="menuList"></div></div></section>
+<section id="tab-reports" class="screen"><div class="stats" id="reportStats"></div><div class="card"><h2>Orders</h2><div id="orderList"></div><button id="exportCsv">CSV export</button></div></section>
+<section id="tab-settings" class="screen"><div class="card"><h2>⚙️ Settings</h2>
+<label>Restaurant name <input id="setName"></label><label>VAT % <input id="setVat" type="number"></label><label>Service charge % <input id="setService" type="number"></label><label>Tables <input id="setTables" type="number" min="1" max="60"></label>
+<button id="saveSettings" class="primary">Save</button><button id="resetDemo">Reset demo data</button>
+<p class="muted">Database: separate Google Sheet + Apps Script (DATABASE-PLAN.md). Live Super Shop POS data is not touched. Demo key: restaurant_pos_v1.</p></div></section>
+</main><div id="toast"></div>
+<script src="app.js?v=1"></script></body></html>
