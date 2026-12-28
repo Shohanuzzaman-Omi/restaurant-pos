@@ -58,7 +58,10 @@ en: {
   quarter:'Quarter', half:'Half', full:'Full plate',
   quarterPrice:'Quarter price (optional)', halfPrice:'Half price (optional)', fullPrice:'Full plate price',
   portionHint:'Tap a portion, or tap the item for a full plate',
-  portionOrder:'Portion prices must be Quarter < Half < Full plate'
+  portionOrder:'Portion prices must be Quarter < Half < Full plate',
+  reportToday:'Today', reportMonth:'This month', reportAll:'All time', reportDay:'Day', reportMonthPick:'Month',
+  printPdf:'🖨️ Print / PDF', paymentBreakdown:'Payment breakdown', topItems:'Top items', noPaidOrders:'No paid orders in this period',
+  unpaid:'Unpaid', reportPeriod:'Report period', soldQty:'sold'
 },
 bn: {
   appTagline:'রেস্টুরেন্ট POS', lock:'🔒 লক', install:'📲 ইনস্টল',
@@ -116,6 +119,9 @@ bn: {
   quarter:'কোয়ার্টার', half:'হাফ', full:'ফুল প্লেট',
   quarterPrice:'কোয়ার্টার দাম (ঐচ্ছিক)', halfPrice:'হাফ দাম (ঐচ্ছিক)', fullPrice:'ফুল প্লেটের দাম',
   portionHint:'পোর্শনে ট্যাপ করুন, অথবা আইটেমে ট্যাপ করলে ফুল প্লেট',
-  portionOrder:'পোর্শনের দাম হতে হবে কোয়ার্টার < হাফ < ফুল প্লেট'
+  portionOrder:'পোর্শনের দাম হতে হবে কোয়ার্টার < হাফ < ফুল প্লেট',
+  reportToday:'আজ', reportMonth:'এই মাস', reportAll:'সব সময়', reportDay:'দিন', reportMonthPick:'মাস',
+  printPdf:'🖨️ প্রিন্ট / PDF', paymentBreakdown:'পেমেন্টের হিসাব', topItems:'সবচেয়ে বেশি বিক্রি', noPaidOrders:'এই সময়ে পরিশোধিত অর্ডার নেই',
+  unpaid:'অপরিশোধিত', reportPeriod:'রিপোর্টের সময়কাল', soldQty:'বিক্রি'
 }};
 if (typeof module !== 'undefined') module.exports = { I18N };

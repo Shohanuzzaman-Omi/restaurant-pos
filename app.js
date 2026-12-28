@@ -95,13 +95,35 @@ function render(){ $('shopName').textContent=S.settings.name;
  $('kotBadge').textContent=kots.length?'('+kots.length+')':'';
  $('kitchenList').innerHTML=kots.length?kots.map(o=>`<div class="kot"><h3>KOT-${o.id} · ${o.table?t('table')+' '+o.table:typeLabel(o.type)}</h3><p>${o.items.map(i=>i.qty+' × '+i.name+(i.hasPortions?' ('+t(i.portion||'full')+')':'')).join('<br>')}</p><p>📝 ${o.note||'-'} · ⏱ ~${Math.max(...o.items.map(i=>i.time||10))} ${t('min')}</p><button class="primary" onclick="kotDone(${o.id})">${o.status==='kitchen'?t('ready'):t('served')}</button></div>`).join(''):'<p>'+t('noKitchenOrders')+'</p>';
  $('menuList').innerHTML=S.menu.map(m=>`<div class="cart-line"><span><b>${m.name}</b> · ${m.cat}<br><small class="muted">${availablePortions(m).map(p=>t(p.key)+' '+money(p.price)).join(' · ')}</small></span><b>${money(m.portions.full)}</b><button onclick="delMenu('${m.id}')">${t('delete')}</button></div>`).join('');
- const paid=S.orders.filter(o=>o.status==='paid');
- $('reportStats').innerHTML=`<div class="stat"><b>${S.orders.length}</b>${t('orders')}</div><div class="stat"><b>${money(paid.reduce((a,o)=>a+o.total,0))}</b>${t('paidSales')}</div><div class="stat"><b>${paid.length?money(paid.reduce((a,o)=>a+o.total,0)/paid.length):'৳0'}</b>${t('avgBill')}</div><div class="stat"><b>${money(paid.reduce((a,o)=>a+(o.discount||0),0))}</b>${t('totalDiscount')}</div>`;
- $('orderList').innerHTML=S.orders.slice().reverse().map(o=>`<div class="cart-line"><span>#${o.id} ${o.table?t('table')+' '+o.table:typeLabel(o.type)} · ${statusLabel(o.status)}${o.discount>0?' · '+t('discount')+' −'+money(o.discount):''}</span><b>${money(o.total)}</b></div>`).join('')||'<p>'+t('noOrders')+'</p>';
+ renderReports();
  [['setName',S.settings.name],['setVat',S.settings.vat],['setService',S.settings.service],['setTables',S.settings.tables],['setMaxDiscount',S.settings.maxDiscount]].forEach(([id,v])=>{if(document.activeElement!==$(id))$(id).value=v});
  renderStaff();renderAudit();applyGates();
  applyLang();
  save();}
+// ---- Reports (run 8): daily / monthly filter, breakdowns, print/PDF ----
+// Default view is today; picking a day/month bridges stats, breakdowns,
+// order list, CSV and the printed report to the same period.
+let reportMode='day';
+const reportAnchor=()=>reportMode==='month'?($('reportMonth').value||monthKey(new Date())):($('reportDate').value||dayKey(new Date()));
+const filteredOrders=()=>filterOrders(S.orders,reportMode,reportAnchor());
+window.setReportMode=m=>{reportMode=m;if(m==='day'&&!$('reportDate').value)$('reportDate').value=dayKey(new Date());if(m==='month'&&!$('reportMonth').value)$('reportMonth').value=monthKey(new Date());renderReports()};
+function renderReports(){
+ if(!$('reportDate').value)$('reportDate').value=dayKey(new Date());
+ if(!$('reportMonth').value)$('reportMonth').value=monthKey(new Date());
+ document.querySelectorAll('[data-report-mode]').forEach(b=>b.classList.toggle('active',b.dataset.reportMode===reportMode));
+ $('reportDate').disabled=reportMode!=='day';$('reportMonth').disabled=reportMode!=='month';
+ const list=filteredOrders(),sum=summarize(list);
+ $('reportPeriod').textContent=t('reportPeriod')+': '+(reportMode==='all'?t('reportAll'):reportAnchor())+' · '+S.settings.name;
+ $('reportStats').innerHTML=`<div class="stat"><b>${sum.orders}</b>${t('orders')}</div><div class="stat"><b>${money(sum.sales)}</b>${t('paidSales')}</div><div class="stat"><b>${money(sum.avgBill)}</b>${t('avgBill')}</div><div class="stat"><b>${money(sum.discount)}</b>${t('totalDiscount')}</div><div class="stat"><b>${sum.unpaidCount}</b>${t('unpaid')}</div><div class="stat"><b>${money(sum.vat+sum.service)}</b>${t('vat')} + ${t('service')}</div>`;
+ const pb=paymentBreakdown(list);
+ $('payBreakdown').innerHTML=pb.length?pb.map(p=>`<div class="cart-line"><span>${p.method} · ${p.count} ${t('orders')}</span><b>${money(p.total)}</b></div>`).join(''):'<p class="muted">'+t('noPaidOrders')+'</p>';
+ const ti=topItems(list,5);
+ $('topItems').innerHTML=ti.length?ti.map(i=>`<div class="cart-line"><span>${i.name}<br><small class="muted">${i.qty} ${t('soldQty')}</small></span><b>${money(i.total)}</b></div>`).join(''):'<p class="muted">'+t('noPaidOrders')+'</p>';
+ $('orderList').innerHTML=list.slice().reverse().map(o=>`<div class="cart-line"><span>#${o.id} ${o.table?t('table')+' '+o.table:typeLabel(o.type)} · ${statusLabel(o.status)}${o.discount>0?' · '+t('discount')+' −'+money(o.discount):''}${o.method?' · '+o.method:''}<br><small class="muted">${new Date(o.at).toLocaleString()}</small></span><b>${money(o.total)}</b></div>`).join('')||'<p>'+t('noOrders')+'</p>';
+}
+$('reportDate').onchange=()=>{reportMode='day';renderReports()};
+$('reportMonth').onchange=()=>{reportMode='month';renderReports()};
+$('printReport').onclick=()=>{if(!canBill())return toast(t('notAllowedRole'));audit('Report printed ('+reportMode+' '+reportAnchor()+')');save();window.print()};
 window.pickTable=n=>{$('orderTable').value=n;switchTab('order')};
 window.setCat=c=>{S.cat=c;render()};
 window.addCart=(id,portion='full')=>{const m=S.menu.find(x=>x.id===id);if(!m)return;const p=availablePortions(m).some(x=>x.key===portion)?portion:'full';const f=S.cart.find(x=>cartKey(x.id,x.portion)===cartKey(id,p));f?f.qty++:S.cart.push({...m,portion:p,price:portionPrice(m,p),hasPortions:availablePortions(m).length>1,qty:1});render()};
@@ -123,7 +145,7 @@ $('saveSettings').onclick=()=>{if(role()!=='Owner')return toast(t('ownerOnly'));
 $('resetDemo').onclick=()=>{if(role()!=='Owner'||tenantCode!==DEMO_CODE)return toast(t('ownerOnly'));if(confirm(t('resetConfirm'))){S=seed();session=null;sessionStorage.removeItem('restaurant_pos_session');save();showLogin(t('resetDone'))}};
 $('langBtn').onclick=()=>{S.lang=S.lang==='bn'?'en':'bn';save();if(!$('loginOverlay').hidden)showLogin();else render()};
 $('loginLangBtn').onclick=()=>{S.lang=S.lang==='bn'?'en':'bn';save();showLogin()};
-$('exportCsv').onclick=()=>{if(!canBill())return toast(t('notAllowedRole'));const csv='id,table,type,status,items,subtotal,discount,vat,service,total,method\n'+S.orders.map(o=>[o.id,o.table,o.type,o.status,'"'+o.items.map(i=>i.qty+' x '+i.name+(i.hasPortions?' ('+(i.portion||'full')+')':'')).join('; ').replace(/"/g,'')+'"',Math.round(o.sub||0),Math.round(o.discount||0),Math.round(o.vat||0),Math.round(o.service||0),Math.round(o.total),o.method||''].join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='restaurant-orders.csv';a.click()};
+$('exportCsv').onclick=()=>{if(!canBill())return toast(t('notAllowedRole'));const csv='id,date,table,type,status,items,subtotal,discount,vat,service,total,method\n'+filteredOrders().map(o=>[o.id,o.at,o.table,o.type,o.status,'"'+o.items.map(i=>i.qty+' x '+i.name+(i.hasPortions?' ('+(i.portion||'full')+')':'')).join('; ').replace(/"/g,'')+'"',Math.round(o.sub||0),Math.round(o.discount||0),Math.round(o.vat||0),Math.round(o.service||0),Math.round(o.total),o.method||''].join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='restaurant-report-'+(reportMode==='all'?'all':reportAnchor())+'.csv';a.click()};
 let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').hidden=false});$('installBtn').onclick=()=>deferred&&deferred.prompt();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 if(migratedAccounts){audit('Accounts migrated to Owner/Billing/Kitchen ('+migratedAccounts+')');save()}applyLang();
