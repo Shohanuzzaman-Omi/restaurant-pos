@@ -7,7 +7,7 @@ ok(!js.includes('supershop_pos'),'no live key');
 ok(js.includes('Send to Kitchen')||html.includes('Send to Kitchen'),'kot');
 ok(js.includes('service'),'service charge');
 // Run 1: security / PIN roles
-ok(html.includes('loginOverlay')&&html.includes('setupBox'),'first-run owner setup');
+ok(html.includes('loginOverlay')&&html.includes('demoBtn'),'demo sign-in (run 7 replaced public setup)');
 ok(js.includes("lang:'en'"),'English default for new installs');
 ok(!/pin\s*[:=]\s*['"]\d{4,6}['"]/.test(js),'no default PIN in code');
 ok(js.includes('pinHash')&&js.includes('SHA-256'),'PINs hashed with salt');
@@ -24,7 +24,7 @@ ok(js.includes('canBill')&&js.includes('canMenu'),'action role guards');
 ok(html.includes('staffCard')&&html.includes('auditCard'),'staff + audit UI');
 ok(js.includes('audit('),'audit logging');
 ok(css.includes('#loginOverlay'),'login overlay styled');
-ok(html.includes('app.js?v=7')&&html.includes('styles.css?v=7'),'cache-busted v7 mobile fix');
+ok(html.includes('app.js?v=8')&&html.includes('styles.css?v=8'),'cache-busted v8 backend/membership');
 // Run 2: complete EN/BN toggle, English default, no mixed UI
 const {I18N}=require('../i18n.js');
 const enK=Object.keys(I18N.en).sort(),bnK=Object.keys(I18N.bn).sort();
@@ -114,5 +114,36 @@ ok(mob.includes('font-size:16px'),'16px inputs stop phone auto-zoom');
 ok(mob.includes('env(safe-area-inset-bottom)'),'bottom nav respects phone safe area');
 ok(mob.includes('@media(max-width:380px)'),'small-phone (360px) tweaks');
 ok(html.includes('width=device-width,initial-scale=1'),'viewport meta present');
+
+
+// Run 7: no public account creation, one Shohan demo, backend membership
+const mem=require('../membership.js');
+const backendHtml=fs.readFileSync(__dirname+'/../backend.html','utf8');
+const backendJs=fs.readFileSync(__dirname+'/../backend.js','utf8');
+const codeGs=fs.readFileSync(__dirname+'/../apps-script/Code.gs','utf8');
+ok(!html.includes('setupBox')&&!js.includes('setupBtn'),'no public account creation form');
+ok(mem.DEMO_ACCOUNT.name==='Shohan'&&mem.DEMO_ACCOUNT.role==='Owner','exactly one demo account: Shohan Owner');
+ok(js.includes('DEMO_ACCOUNT')&&html.includes('demoBtn'),'demo entry wired');
+ok(mem.tenantKey('DEMO')==='restaurant_pos_v1'&&mem.tenantKey('madina-01')==='restaurant_pos_tenant_MADINA-01','demo/tenant storage isolation');
+ok(mem.normalizeCode(' madina 01! ')==='MADINA01','code normalized');
+ok(JSON.stringify(mem.PLAN_MONTHS)===JSON.stringify([1,3,6,12,24]),'plan terms 1/3/6/12/24 months');
+const jan31=new Date(2026,0,31);ok(mem.addMonths(jan31,1).getMonth()===1&&mem.addMonths(jan31,1).getDate()===28,'month-end expiry clamp');
+const now=new Date('2026-12-28T12:00:00');
+ok(mem.membershipStatus({active:true,expiresAt:'2027-01-28T00:00:00'},now)==='active','membership active');
+ok(mem.membershipStatus({active:true,expiresAt:'2026-12-25T00:00:00'},now)==='grace','7-day grace after expiry');
+ok(mem.membershipStatus({active:true,expiresAt:'2026-12-01T00:00:00'},now)==='expired','expired after grace blocked');
+ok(mem.membershipStatus({active:false,expiresAt:'2027-06-01T00:00:00'},now)==='inactive','deactivated blocked');
+ok(mem.extendExpiry({expiresAt:'2027-01-28T00:00:00'},1,now).startsWith('2027-02-28'),'early renewal keeps remaining days');
+ok(mem.extendExpiry({expiresAt:'2026-12-01T00:00:00'},1,now).startsWith('2027-01-28'),'late renewal starts today');
+ok(backendHtml.includes('Create restaurant access')&&backendHtml.includes('Operator'),'separate backend management page');
+ok(backendJs.includes('restaurant_pos_backend_v1')||backendJs.includes('BACKEND_KEY'),'backend registry own key');
+ok(backendJs.includes('restExtend')&&backendJs.includes('restReduce')&&backendJs.includes('restResetPin'),'backend extend/reduce/PIN reset');
+ok(backendJs.includes('ownerSalt, ownerPinHash, ...r'),'export strips PIN hashes');
+ok(js.includes('blankSeed')&&js.includes('findRestaurant'),'real restaurant starts blank from backend record');
+ok(js.includes('membershipExpired')&&js.includes('verifyRestaurantCode'),'POS verifies code + membership before PIN');
+ok(codeGs.includes("getProperty('ADMIN_KEY')")&&!/ADMIN_KEY\s*=\s*['"]/.test(codeGs),'Apps Script admin key in Script Properties only');
+ok(codeGs.includes('adminCreateRestaurant')&&codeGs.includes('syncOrder')&&codeGs.includes('duplicate'),'online DB: admin create + idempotent sync');
+ok(codeGs.includes('LockService'),'Apps Script locked writes');
+['demoEnter','demoNote','restaurantCode','verifyCode','codeNotFound','membershipExpired','graceWarning'].forEach(k=>ok(k in I18N.en&&k in I18N.bn,'membership label '+k));
 
 console.log(n+' tests pass');
