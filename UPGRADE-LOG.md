@@ -103,3 +103,12 @@ Separate from Super Shop POS: separate repo, separate storage key `restaurant_po
 - Honest limit: client-only page cannot provide server-grade secrecy; anyone with code can enter, and clearing browser storage resets changed PIN to default. Online database/backend deployment still needed for server enforcement.
 - Cache-bust v13, service worker restaurant-pos-v13.
 - Publish pending browser upload: index.html, backend.html, backend.js, sw.js, tests/test.js, UPGRADE-LOG.md.
+
+## v14 — 2026-12-28 — Screenshot fix: portion chips + visible futuristic redesign
+- Omi screenshot: Quarter/Half/Full chips squeezed into narrow vertical text, menu cards narrow, design still old cream. Root cause: desktop menu grid minmax(150px,1fr) fit five ~160px cards in the order column, each chip ~40px, text wrapped letter-by-letter.
+- Fix: menu cards minmax(240px,1fr) (3 across at 1280px, card ~264px, chip ~72px), main widened to 1440px, cart 400px. Portion buttons are a 3-column grid with label over price (span+b markup), nowrap, 54px tall, default Full emerald.
+- Phone: 2 menu cards per row, portion buttons stack full-width horizontal (label left, price right, 42px tap); under 380px single card column with 3-across portion buttons. No overlap: minmax(0,1fr) grids kept.
+- Futuristic design now unmistakable: dark glass theme (#070d0b), neon green/amber/ember radial glows, gradient-bordered menu cards with hover glow, dark nav pill, gold prices, neon status tables, dark login/backend. Print resets to white.
+- Cache-bust v14, service worker restaurant-pos-v14 (includes v13 backend fixed code).
+- Tests: 222 Node checks pass (7 new v14 assertions). No headless browser here for pixel screenshot; width math verified, Omi phone/desktop confirm after publish.
+- Publish pending browser upload: index.html, backend.html, app.js, styles.css, sw.js, tests/test.js, UPGRADE-LOG.md. Super Shop POS untouched.

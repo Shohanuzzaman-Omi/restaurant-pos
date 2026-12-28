@@ -277,3 +277,112 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5b94288;outline-offs
  nav{background:#fffffff5;border:1px solid #f3e7d3;box-shadow:0 16px 38px #0b2e1f30}
  .card,.cart,.kot{border-radius:18px}
 }
+
+/* v14 — screenshot fix + visible futuristic redesign.
+   Screenshot root cause: desktop menu used minmax(150px,1fr), so five
+   narrow cards fitted the order column and each Quarter/Half/Full chip got
+   ~40px; its text wrapped letter-by-letter vertically. Cards are now wide
+   (minmax 240px = 3 across on desktop), portion buttons are a 3-column
+   grid with label over price, never squeezed. Theme is a dark glass /
+   neon restaurant look so the change is unmistakable, not cream-on-cream. */
+:root{--bg:#070d0b;--panel:#101b16f2;--panel2:#16241cf2;--line2:#ffffff1f;--text:#f2f7f3;--muted2:#a7b8ad;--neon:#2ee59d;--teal:#22d3ee;--gold2:#ffb020;--ember2:#ff6b35}
+html{background:var(--bg)}
+body{background:radial-gradient(1100px 560px at 92% -160px,#ff6b3540,transparent 62%),radial-gradient(1000px 620px at -12% 8%,#2ee59d30,transparent 58%),radial-gradient(760px 500px at 55% 115%,#22d3ee24,transparent 60%),linear-gradient(160deg,#070d0b,#0b1712 55%,#07120d);color:var(--text);min-height:100dvh}
+header{background:linear-gradient(100deg,#0a0f0d,#2a1408 42%,#06231a 80%);border-bottom:1px solid #ffb02055;box-shadow:0 18px 44px #000a}
+header h1{font-size:24px;letter-spacing:.3px}
+header small{color:#ffd9a0}
+nav{background:#0b1511e8;border-bottom:1px solid var(--line2);box-shadow:0 16px 40px #0008}
+nav button{color:var(--muted2);border:1px solid transparent}
+nav button:hover{background:#ffffff14;color:#fff}
+nav button.active{background:linear-gradient(135deg,#0f5132,#12b76a 62%,#2ee59d);color:#04150c;box-shadow:0 12px 28px #2ee59d3d,inset 0 1px 0 #ffffff88}
+main{max-width:1440px;padding:20px}
+.card,.cart,.kot,.table-card,.login-card{background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line2);color:var(--text);box-shadow:0 22px 48px #0009,inset 0 1px 0 #ffffff14;border-radius:24px}
+.card h2,.card h3,.cart h2{color:#fff}
+.muted,small{color:var(--muted2)}
+.section-head h2{background:linear-gradient(92deg,#ffb020,#ff6b35 48%,#2ee59d);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:26px}
+.section-head p{color:var(--muted2)}
+button,input,select,textarea{background:#0d1813;color:var(--text);border:1px solid #ffffff2b;border-radius:14px}
+button:hover{border-color:#2ee59d88}
+input::placeholder{color:#7e9185}
+input:focus,select:focus,textarea:focus{outline:2px solid #2ee59d66;border-color:var(--neon);box-shadow:0 0 0 4px #2ee59d1f}
+.primary{background:linear-gradient(135deg,#12b76a,#2ee59d);border-color:#2ee59d;color:#04150c;box-shadow:0 14px 30px #2ee59d38}
+.chip.active{background:linear-gradient(135deg,#ffb020,#ff6b35);border-color:#ffb020;color:#1c0d00;box-shadow:0 12px 26px #ff6b3538}
+.stat{border:1px solid #ffffff2b;border-radius:20px}
+.order-layout{grid-template-columns:minmax(0,1fr) 400px;gap:20px}
+.menu-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.menu-item{background:linear-gradient(#14231b,#0d1813) padding-box,linear-gradient(135deg,#ffb020,#ff6b35 45%,#2ee59d) border-box;border:1px solid transparent;border-radius:22px;padding:16px;min-height:168px;box-shadow:0 18px 38px #0008;cursor:pointer}
+.menu-item:hover{box-shadow:0 22px 46px #000a,0 0 0 1px #2ee59d55,0 0 28px #2ee59d22}
+.menu-item b{font-size:17px;color:#fff;line-height:1.3}
+.menu-item small{font-size:13px}
+.price{color:var(--gold2);font-size:22px;margin-top:6px}
+.price small{color:var(--muted2);font-size:12px}
+.portion-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:auto;padding-top:12px}
+.portion-chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;padding:8px 4px;border-radius:14px;background:#ffffff0d;border:1px solid #ffb02066;color:#ffd9a0;white-space:nowrap;overflow:visible}
+.portion-chip span{font-size:12px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+.portion-chip b{font-size:15px;color:#fff;white-space:nowrap}
+.portion-chip:hover{background:#ffb02026;border-color:var(--gold2)}
+.portion-chip.default{background:linear-gradient(150deg,#12b76a,#2ee59d);border-color:#2ee59d;color:#04150c;box-shadow:0 10px 24px #2ee59d40}
+.portion-chip.default b{color:#04150c}
+.portion-tag{background:#ffb0202b;color:#ffd9a0;border:1px solid #ffb02055}
+.cart{top:88px;border-color:#2ee59d44;box-shadow:0 24px 54px #000a,0 0 34px #2ee59d14}
+.cart-line{border-bottom:1px solid var(--line2)}
+.totals{color:#e8f5ec}.totals .grand{color:var(--gold2);font-size:23px}
+.discount-line{color:#ff8a7a}#payHint{color:var(--neon)}#discHint{color:var(--muted2)}
+.table-card.free{background:linear-gradient(160deg,#0d2b1c,#0d1813);border-color:#2ee59d}
+.table-card.busy{background:linear-gradient(160deg,#33131c,#160d12);border-color:#fb7185}
+.table-card.ready{background:linear-gradient(160deg,#33240a,#181207);border-color:#ffb020}
+.table-card.served{background:linear-gradient(160deg,#3a2a08,#1a1305);border-color:var(--gold2);box-shadow:0 18px 40px #ffb02030}
+.table-note{color:var(--muted2)}.table-amount span{color:var(--muted2)}
+.status-pill{background:#2ee59d26;color:#7dffc4;border:1px solid #2ee59d66}
+.status-pill.kitchen,.status-pill.ready{background:#fb718526;color:#fda4af;border-color:#fb718566}
+.status-pill.served{background:var(--gold2);color:#1c0d00}
+.free-table-btn{background:#ffffff0d;border-color:var(--neon);color:#7dffc4}
+.free-table-btn.highlight{background:linear-gradient(135deg,#12b76a,#2ee59d);color:#04150c;outline-color:#2ee59d55}
+.menu-group>h3{background:linear-gradient(90deg,#ffb0202b,#2ee59d1f);color:#fff}
+.menu-group>h3 span{color:#ffd9a0}
+.menu-row{border-bottom:1px solid var(--line2)}
+.menu-row-main small{color:var(--muted2)}
+.portion-pills em{background:#ffb0201f;border-color:#ffb02055;color:#ffd9a0}
+.portion-pills em.default{background:#2ee59d24;border-color:#2ee59d66;color:#7dffc4}
+.menu-row-price{color:var(--gold2)}
+.edit-soft{background:#22d3ee1f;border-color:#22d3ee55;color:#a5f3fc}
+.danger-soft{background:#fb71851f;border-color:#fb718555;color:#fda4af}
+.form-grid label span,.field-group-label{color:#d7e6dc}
+.portions-grid .full-price-field input{border-color:var(--neon);background:#2ee59d14}
+#editingNote{background:#ffb02024;color:#ffd9a0}
+.account-card small{color:var(--muted2)}
+.acct-owner{background:#ffb0201c;border-color:#ffb02088;color:#fff}
+.acct-billing{background:#2ee59d1c;border-color:#2ee59d88;color:#fff}
+.acct-kitchen{background:#fb71851c;border-color:#fb718588;color:#fff}
+.role-badge{background:#2ee59d24;color:#7dffc4;border-color:#2ee59d66}
+.staff-row,.audit-row,.rest-row{border-bottom:1px solid var(--line2)}
+.member-banner{background:linear-gradient(90deg,#ffb0202b,#ff6b3524);border-color:#ffb02088;color:#ffe1b0}
+#loginOverlay{background:radial-gradient(900px 540px at 88% -100px,#ff6b3555,transparent 62%),radial-gradient(820px 540px at -8% 112%,#2ee59d4d,transparent 58%),linear-gradient(155deg,#070d0b,#1c1006 48%,#06231a)}
+.login-card{background:linear-gradient(170deg,#16241c,#0b1511);border-color:#ffffff2b}
+#codeMsg{color:var(--neon)}
+#toast{background:linear-gradient(135deg,#0f5132,#12b76a);color:#fff;border-color:#2ee59d88}
+@media(max-width:1150px){.order-layout{grid-template-columns:minmax(0,1fr) 350px}.menu-grid{grid-template-columns:repeat(auto-fill,minmax(225px,1fr))}}
+@media(max-width:860px){.order-layout{grid-template-columns:minmax(0,1fr)}.cart{position:static;max-height:none}.menu-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}}
+@media(max-width:700px){
+ main{padding:12px 12px calc(92px + env(safe-area-inset-bottom))}
+ header h1{font-size:17px}
+ nav{background:#0b1511f2;border:1px solid var(--line2);box-shadow:0 20px 44px #000b}
+ .section-head h2{font-size:21px}
+ .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .menu-item{min-height:0;padding:12px;border-radius:18px}
+ .menu-item b{font-size:15px}.price{font-size:19px}
+ .portion-row{grid-template-columns:minmax(0,1fr);gap:6px;padding-top:10px}
+ .portion-chip{flex-direction:row;justify-content:space-between;min-height:42px;padding:8px 12px}
+ .portion-chip span{font-size:13px}.portion-chip b{font-size:14px}
+ .card,.cart,.kot{border-radius:18px}
+}
+@media(max-width:380px){
+ .menu-grid{grid-template-columns:minmax(0,1fr)}
+ .portion-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .portion-chip{flex-direction:column;justify-content:center;padding:8px 4px;min-height:52px}
+}
+@media print{
+ body{background:#fff;color:#000}
+ .card,.cart,.kot,.table-card,.stat{background:#fff;color:#000;box-shadow:none}
+ .card h2,.card h3,.muted,small{color:#000}
+}
