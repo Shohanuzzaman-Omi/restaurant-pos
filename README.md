@@ -11,3 +11,5 @@ Run 1 (2026-12-28): staff PIN login + roles (Owner/Manager/Cashier/Waiter/Kitche
 Run 2 (2026-12-28): complete EN/BN toggle via i18n.js (104 keys, parity-tested), English default, toggle on login screen too, no mixed-language UI. See UPGRADE-LOG.md.
 
 Run 3 (2026-12-28): discount option (% or ৳, quick chips, billing roles only) with automation bridges — VAT/service/total/change-due/reports/CSV/audit all recalculate from one billing.js; Cashier discount cap in Settings (default 20%). See UPGRADE-LOG.md.
+
+Run 4 (2026-12-28): exactly three account types — Owner, Billing / Reception / Order POS, Kitchen (accounts.js); legacy Manager/Cashier/Waiter migrate to Billing with PINs kept; login grouped by account type, colour account cards in Settings. See UPGRADE-LOG.md.
