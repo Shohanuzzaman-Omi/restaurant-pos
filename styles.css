@@ -16,3 +16,10 @@ nav button[hidden]{display:none}.staff-row{display:flex;justify-content:space-be
 .account-card b{font-size:15px}.account-card span{font-weight:800;font-size:20px}.account-card small{color:#475569}
 .acct-owner{background:#fef3c7;border-color:#f59e0b}.acct-billing{background:#ecfdf5;border-color:#22c55e}.acct-kitchen{background:#fff1f2;border-color:#fb7185}
 @media(max-width:640px){.account-cards{grid-template-columns:1fr}}
+
+.menu-item{background:#fff;border:1px solid #e7e5e4;border-radius:16px;padding:12px;cursor:pointer;min-height:110px}
+.menu-item:active{transform:scale(.98)}
+.portion-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.portion-chip{flex:1;padding:7px 6px;min-height:38px;font-size:13px;border-radius:999px;background:#fff7ed;border-color:#fdba74;color:#9a3412;white-space:nowrap}
+.portion-chip.default{background:#15803d;border-color:#15803d;color:#fff}
+.portion-tag{background:#ffedd5;color:#9a3412;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800}

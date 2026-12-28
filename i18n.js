@@ -50,7 +50,11 @@ en: {
   discount:'Discount', percent:'% Percent', amountTk:'৳ Amount',
   maxDiscountPct:'Billing max discount %', totalDiscount:'Total discount',
   discountLimit:'Billing limit: up to ', discountCapped:'Discount capped at your limit',
-  change:'Change', due:'Due'
+  change:'Change', due:'Due',
+  quarter:'Quarter', half:'Half', full:'Full plate',
+  quarterPrice:'Quarter price (optional)', halfPrice:'Half price (optional)', fullPrice:'Full plate price',
+  portionHint:'Tap a portion, or tap the item for a full plate',
+  portionOrder:'Portion prices must be Quarter < Half < Full plate'
 },
 bn: {
   appTagline:'রেস্টুরেন্ট POS', lock:'🔒 লক', install:'📲 ইনস্টল',
@@ -100,6 +104,10 @@ bn: {
   discount:'ডিসকাউন্ট', percent:'% শতাংশ', amountTk:'৳ টাকা',
   maxDiscountPct:'বিলিংয়ের সর্বোচ্চ ডিসকাউন্ট %', totalDiscount:'মোট ডিসকাউন্ট',
   discountLimit:'বিলিংয়ের সীমা: সর্বোচ্চ ', discountCapped:'ডিসকাউন্ট আপনার সীমায় আটকে দেওয়া হয়েছে',
-  change:'ফেরত', due:'বাকি'
+  change:'ফেরত', due:'বাকি',
+  quarter:'কোয়ার্টার', half:'হাফ', full:'ফুল প্লেট',
+  quarterPrice:'কোয়ার্টার দাম (ঐচ্ছিক)', halfPrice:'হাফ দাম (ঐচ্ছিক)', fullPrice:'ফুল প্লেটের দাম',
+  portionHint:'পোর্শনে ট্যাপ করুন, অথবা আইটেমে ট্যাপ করলে ফুল প্লেট',
+  portionOrder:'পোর্শনের দাম হতে হবে কোয়ার্টার < হাফ < ফুল প্লেট'
 }};
 if (typeof module !== 'undefined') module.exports = { I18N };

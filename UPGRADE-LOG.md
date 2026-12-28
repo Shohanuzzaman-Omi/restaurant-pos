@@ -37,3 +37,13 @@ Separate from Super Shop POS: separate repo, separate storage key `restaurant_po
 - Bridges: discount cap is now "Billing max discount %" (Owner uncapped), menu/settings/audit are Owner-only, CSV export Owner+Billing, KOT ready/served for all three account types.
 - Full EN/BN labels for new strings (legacy role labels removed, parity test passes); cache-bust v5, service worker `restaurant-pos-v5` precaches accounts.js.
 - Tests: 86 Node checks pass + DOM flow test, 13 checks (owner setup → add Billing/Kitchen → login grouped in 3 → Billing tabs tables/order/kitchen/reports + discount visible → Kitchen kitchen-only → legacy Manager/Cashier/Waiter migrated to Billing, old PIN still signs in).
+- Publish: LIVE https://shohanuzzaman-omi.github.io/restaurant-pos/ (commits 5e4353c root + 1bb2fb4 tests via GitHub web upload, Pages run #10 success deployed 2026-12-28 16:20 +06; live setup screen EN verified, accounts.js?v=5 serving three-account code, EN→BN→EN toggle instant, no PIN entered; Pages run #11 for tests-only commit still queued at check, site already live from #10). Repo copy of this publish line syncs next run.
+
+## Run 5 — 2026-12-28 — Menu portion pricing: quarter / half / full plate
+- New `portions.js`: quarter/half/full prices per item, full plate is the default, quarter/half optional; invalid portion prices (>= full) are ignored/rejected.
+- Seed items carry portions (Chicken Biryani 90/160/280, Beef Tehari 100/180/320, Thai Soup 80/140/260, Kacchi Biryani 140/260/450); existing saved menus migrate automatically (full = old price).
+- Order screen: menu card tap adds a full plate; Quarter/Half/Full chips on the card add that portion at its own price. Cart lines split by portion with a portion tag, totals/discount/VAT bridge from portion prices, KOT and CSV show the portion.
+- Menu manage (Owner): quarter/half/full price inputs with Quarter < Half < Full validation; menu list shows all portion prices.
+- Full EN/BN labels for new strings (parity passes); cache-bust v6, service worker `restaurant-pos-v6` precaches portions.js.
+- Tests: 104 Node checks pass + DOM flow test, 8 checks (owner setup → quarter chip ৳90 + full card ৳280×2 = subtotal ৳650 → add item with portions → invalid quarter rejected → KOT shows (Quarter) → BN portion labels).
+- Publish: pending verification this run.
