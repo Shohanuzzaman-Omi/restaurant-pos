@@ -24,7 +24,7 @@ ok(js.includes('canBill')&&js.includes('canMenu'),'action role guards');
 ok(html.includes('staffCard')&&html.includes('auditCard'),'staff + audit UI');
 ok(js.includes('audit('),'audit logging');
 ok(css.includes('#loginOverlay'),'login overlay styled');
-ok(html.includes('app.js?v=8')&&html.includes('styles.css?v=8'),'cache-busted v8 backend/membership');
+ok(html.includes('app.js?v=9')&&html.includes('styles.css?v=9'),'cache-busted v9 reports');
 // Run 2: complete EN/BN toggle, English default, no mixed UI
 const {I18N}=require('../i18n.js');
 const enK=Object.keys(I18N.en).sort(),bnK=Object.keys(I18N.bn).sort();
@@ -133,8 +133,9 @@ ok(mem.membershipStatus({active:true,expiresAt:'2027-01-28T00:00:00'},now)==='ac
 ok(mem.membershipStatus({active:true,expiresAt:'2026-12-25T00:00:00'},now)==='grace','7-day grace after expiry');
 ok(mem.membershipStatus({active:true,expiresAt:'2026-12-01T00:00:00'},now)==='expired','expired after grace blocked');
 ok(mem.membershipStatus({active:false,expiresAt:'2027-06-01T00:00:00'},now)==='inactive','deactivated blocked');
-ok(mem.extendExpiry({expiresAt:'2027-01-28T00:00:00'},1,now).startsWith('2027-02-28'),'early renewal keeps remaining days');
-ok(mem.extendExpiry({expiresAt:'2026-12-01T00:00:00'},1,now).startsWith('2027-01-28'),'late renewal starts today');
+const localDay=iso=>{const d=new Date(iso);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ok(localDay(mem.extendExpiry({expiresAt:'2027-01-28T00:00:00'},1,now))==='2027-02-28','early renewal keeps remaining days');
+ok(localDay(mem.extendExpiry({expiresAt:'2026-12-01T00:00:00'},1,now))==='2027-01-28','late renewal starts today');
 ok(backendHtml.includes('Create restaurant access')&&backendHtml.includes('Operator'),'separate backend management page');
 ok(backendJs.includes('restaurant_pos_backend_v1')||backendJs.includes('BACKEND_KEY'),'backend registry own key');
 ok(backendJs.includes('restExtend')&&backendJs.includes('restReduce')&&backendJs.includes('restResetPin'),'backend extend/reduce/PIN reset');
@@ -145,5 +146,32 @@ ok(codeGs.includes("getProperty('ADMIN_KEY')")&&!/ADMIN_KEY\s*=\s*['"]/.test(cod
 ok(codeGs.includes('adminCreateRestaurant')&&codeGs.includes('syncOrder')&&codeGs.includes('duplicate'),'online DB: admin create + idempotent sync');
 ok(codeGs.includes('LockService'),'Apps Script locked writes');
 ['demoEnter','demoNote','restaurantCode','verifyCode','codeNotFound','membershipExpired','graceWarning'].forEach(k=>ok(k in I18N.en&&k in I18N.bn,'membership label '+k));
+
+// Run 8: reports daily/monthly filter + PDF print/export
+const rep=require('../reports.js');
+const mk=(at,status,total,method,items)=>({at,status,total,method,items:items||[],sub:total,discount:10,vat:5,service:5});
+const orders=[
+ mk(new Date(2026,11,28,10).toISOString(),'paid',550,'Cash',[{name:'Chicken Biryani',qty:2,price:280,hasPortions:true,portion:'full'}]),
+ mk(new Date(2026,11,28,20).toISOString(),'paid',220,'bKash',[{name:'Chicken Burger',qty:1,price:220}]),
+ mk(new Date(2026,11,28,21).toISOString(),'served',330,'',[{name:'Beef Tehari',qty:1,price:330}]),
+ mk(new Date(2026,11,5,12).toISOString(),'paid',110,'Cash',[{name:'Mint Lemonade',qty:1,price:110}]),
+ mk(new Date(2026,10,30,12).toISOString(),'paid',999,'Card',[{name:'Kacchi Biryani',qty:2,price:450}])];
+ok(rep.dayKey(new Date(2026,11,28))==='2026-12-28'&&rep.monthKey(new Date(2026,11,28))==='2026-12','local day/month keys');
+ok(rep.filterOrders(orders,'day','2026-12-28').length===3,'daily filter = that day only');
+ok(rep.filterOrders(orders,'month','2026-12').length===4,'monthly filter = that month only');
+ok(rep.filterOrders(orders,'all','').length===5,'all-time filter');
+ok(rep.filterOrders(orders,'day','2026-12-27').length===0,'empty day = no orders');
+const daySum=rep.summarize(rep.filterOrders(orders,'day','2026-12-28'));
+ok(daySum.orders===3&&daySum.paidCount===2&&daySum.unpaidCount===1,'summary counts paid/unpaid');
+ok(daySum.sales===770&&daySum.avgBill===385&&daySum.discount===20,'summary sales/avg/discount from paid only');
+const pb=rep.paymentBreakdown(rep.filterOrders(orders,'month','2026-12'));
+ok(pb[0].method==='Cash'&&pb[0].count===2&&pb[0].total===660&&pb[1].method==='bKash','payment breakdown by method');
+const ti=rep.topItems(orders,2);
+ok(ti[0].name==='Kacchi Biryani'&&ti[0].qty===2&&ti[1].name==='Chicken Biryani (full)','top items by qty then value, portion shown');
+ok(html.includes('reportDate')&&html.includes('reportMonth')&&html.includes('printReport'),'report filter + print UI');
+ok(js.includes('setReportMode')&&js.includes('filteredOrders()')&&js.includes('window.print()'),'filter bridges stats/CSV/print');
+ok(js.includes("restaurant-report-'"),'CSV filename carries the period');
+ok(css.includes('@media print')&&css.includes('#tab-reports{display:block!important}'),'print/PDF shows reports only');
+['reportToday','reportMonth','reportAll','printPdf','paymentBreakdown','topItems','unpaid'].forEach(k=>ok(k in I18N.en&&k in I18N.bn,'report label '+k));
 
 console.log(n+' tests pass');
