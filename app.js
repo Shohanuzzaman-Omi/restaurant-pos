@@ -1,12 +1,12 @@
 const KEY='restaurant_pos_v1';
 const seed=()=>({settings:{name:'Dhaka Dine Restaurant',vat:5,service:5,tables:12,maxDiscount:20},lang:'en',seq:1,menu:[
 {id:'m1',name:'Chicken Biryani',cat:'Main',price:280,portions:{quarter:90,half:160,full:280},time:15},{id:'m2',name:'Beef Tehari',cat:'Main',price:320,portions:{quarter:100,half:180,full:320},time:15},{id:'m3',name:'Chicken Burger',cat:'Fast Food',price:220,time:10},{id:'m4',name:'French Fries',cat:'Fast Food',price:140,time:8},{id:'m5',name:'Thai Soup',cat:'Starter',price:260,portions:{quarter:80,half:140,full:260},time:12},{id:'m6',name:'Spring Roll',cat:'Starter',price:180,time:10},{id:'m7',name:'Cold Coffee',cat:'Drinks',price:160,time:5},{id:'m8',name:'Mint Lemonade',cat:'Drinks',price:120,time:5},{id:'m9',name:'Faluda',cat:'Dessert',price:200,time:7},{id:'m10',name:'Kacchi Biryani',cat:'Main',price:450,portions:{quarter:140,half:260,full:450},time:20}],
-orders:[],cart:[],cat:'All',staff:[{...DEMO_ACCOUNT}],audit:[],discount:{type:'pct',value:0}});
+orders:[],cart:[],selectedTable:'1',tableCarts:{},cat:'All',staff:[{...DEMO_ACCOUNT}],audit:[],discount:{type:'pct',value:0}});
 // Run 7: no public account creation. Demo = one Shohan account; real
 // restaurants are created only in backend.html and start blank/isolated.
-const blankSeed=(name,owner)=>({settings:{name:name||'Restaurant',vat:5,service:5,tables:12,maxDiscount:20},lang:'en',seq:1,menu:[],orders:[],cart:[],cat:'All',staff:owner?[owner]:[],audit:[],discount:{type:'pct',value:0}});
+const blankSeed=(name,owner)=>({settings:{name:name||'Restaurant',vat:5,service:5,tables:12,maxDiscount:20},lang:'en',seq:1,menu:[],orders:[],cart:[],selectedTable:'1',tableCarts:{},cat:'All',staff:owner?[owner]:[],audit:[],discount:{type:'pct',value:0}});
 let tenantCode=DEMO_CODE, loginTenant=DEMO_CODE, loginRestaurant=null;
-function normalizeState(){S.staff=S.staff||[];S.audit=S.audit||[];S.discount=S.discount||{type:'pct',value:0};S.menu=S.menu||[];S.orders=S.orders||[];S.cart=S.cart||[];
+function normalizeState(){S.staff=S.staff||[];S.audit=S.audit||[];S.discount=S.discount||{type:'pct',value:0};S.menu=S.menu||[];S.orders=S.orders||[];S.cart=S.cart||[];S.tableCarts=S.tableCarts||{};if(S.selectedTable==null)S.selectedTable='1';S.selectedTable=String(S.selectedTable);S.tableCarts[S.selectedTable]={cart:S.cart,discount:S.discount};
 if(tenantCode===DEMO_CODE&&!S.staff.some(s=>s.id===DEMO_ACCOUNT.id))S.staff.unshift({...DEMO_ACCOUNT});
 S.menu.forEach(m=>{m.portions=normalizePortions(m);m.price=m.portions.full});if(S.settings.maxDiscount==null)S.settings.maxDiscount=20;if(S.lang!=='bn')S.lang='en'}
 function loadTenant(code,fallback){tenantCode=normalizeCode(code)||DEMO_CODE;loginTenant=tenantCode;
@@ -28,6 +28,15 @@ function renderTotals(){const ct=totals(S.cart);$('cartTotals').innerHTML=`${t('
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
 const openOrder=n=>S.orders.find(o=>o.table==n&&o.status!=='paid'&&o.status!=='closed');
 function tableState(n){const o=openOrder(n);return o?o.status:'free'}
+// Cart is bound to a table: each table keeps its own parked cart+discount,
+// so switching tables can never add food to the previous table's order.
+// (Root cause of the bug: render() rebuilt the table <select>, wiping the
+// chosen table back to Table 1, and the cart had no table binding at all.)
+function parkCart(){S.tableCarts=S.tableCarts||{};S.tableCarts[S.selectedTable]={cart:S.cart,discount:S.discount}}
+function switchTable(n){n=String(n==null?'':n);if(n===S.selectedTable){render();return}
+ parkCart();S.selectedTable=n;const p=S.tableCarts[n];
+ S.cart=p&&p.cart?p.cart:[];S.discount=p&&p.discount?p.discount:{type:'pct',value:0};
+ const pa=$('paidAmt');if(pa)pa.value='';render()}
 
 // ---- Security: staff PIN login + roles (run 1) ----
 // Three account types only (accounts.js): Owner / Billing / Kitchen.
@@ -84,7 +93,10 @@ function render(){ $('shopName').textContent=S.settings.name;
  const busy=[...Array(S.settings.tables)].filter((_,i)=>tableState(i+1)!=='free').length;
  $('tableStats').innerHTML=`<div class="stat"><b>${S.settings.tables-busy}</b>${t('freeTables')}</div><div class="stat"><b>${busy}</b>${t('busy')}</div><div class="stat"><b>${S.orders.filter(o=>o.status==='kitchen').length}</b>${t('inKitchen')}</div><div class="stat"><b>${money(S.orders.filter(o=>o.status==='paid').reduce((a,o)=>a+o.total,0))}</b>${t('sales')}</div>`;
  $('tableGrid').innerHTML=[...Array(S.settings.tables)].map((_,i)=>{const n=i+1,st=tableState(n),o=openOrder(n);const served=st==='served';return `<div class="table-card ${st==='free'?'free':served?'served':st==='ready'?'ready':'busy'}" onclick="pickTable(${n})"><div class="table-top"><h3>🪑 ${t('table')} ${n}</h3><span class="status-pill ${st}">${st==='free'?t('free'):served?t('served'):st==='ready'?t('readyServe'):t('reserved')}</span></div><p class="table-note">${st==='free'?t('tapToOrder'):served?t('guestEating'):'👨‍🍳 '+statusLabel(st)}</p>${o?`<div class="table-amount"><b>${money(o.total)}</b><span>${o.items.reduce((a,i)=>a+i.qty,0)} ${t('items')}</span></div><button type="button" class="free-table-btn${served?' highlight':''}" onclick="event.stopPropagation();freeTable(${n})">${t('freeTable')}</button>`:''}</div>`}).join('');
+ if(S.selectedTable!==''&&(+S.selectedTable<1||+S.selectedTable>S.settings.tables)){parkCart();S.selectedTable='';const p=S.tableCarts[''];S.cart=p&&p.cart?p.cart:[];S.discount=p&&p.discount?p.discount:{type:'pct',value:0}}
  $('orderTable').innerHTML=[...Array(S.settings.tables)].map((_,i)=>`<option value="${i+1}">${t('table')} ${i+1}</option>`).join('')+'<option value="">'+t('noTable')+'</option>';
+ $('orderTable').value=S.selectedTable;
+ const ctl=$('cartTableLabel');if(ctl)ctl.textContent=S.selectedTable?t('table')+' '+S.selectedTable:t('noTable');
  const cats=['All',...new Set(S.menu.map(m=>m.cat))];
  $('catRow').innerHTML=cats.map(c=>`<button class="chip ${S.cat===c?'active':''}" onclick="setCat('${c}')">${c==='All'?t('all'):c}</button>`).join('');
  const q=($('menuSearch').value||'').toLowerCase();
@@ -127,7 +139,8 @@ function renderReports(){
 $('reportDate').onchange=()=>{reportMode='day';renderReports()};
 $('reportMonth').onchange=()=>{reportMode='month';renderReports()};
 $('printReport').onclick=()=>{if(!canBill())return toast(t('notAllowedRole'));audit('Report printed ('+reportMode+' '+reportAnchor()+')');save();window.print()};
-window.pickTable=n=>{$('orderTable').value=n;switchTab('order')};
+window.pickTable=n=>{switchTable(n);switchTab('order')};
+$('orderTable').onchange=()=>switchTable($('orderTable').value);
 // Manual Free Table: served does NOT auto-free (guest eating time is
 // unknown). Staff tap the highlighted button when the guest finishes;
 // busy/unpaid tables ask first. The order is closed, never deleted, and
@@ -136,6 +149,7 @@ window.freeTable=n=>{if(!ACCOUNT_TYPES.includes(role()))return toast(t('notAllow
  const msg=(o.status==='served'?t('freeConfirmServed'):t('freeConfirmBusy'))+n+'?'+(o.status==='served'?'':t('freeConfirmTail'));
  if(!confirm(msg))return;
  o.status='closed';o.freedAt=new Date().toISOString();o.freedBy=session?session.name+' ('+session.role+')':'';
+ if(S.tableCarts)delete S.tableCarts[String(n)];if(S.selectedTable===String(n)){S.cart=[];S.discount={type:'pct',value:0}}
  audit('Table '+n+' freed (order #'+o.id+' closed)');render();toast(t('tableFreed')+t('table')+' '+n)};
 window.setCat=c=>{S.cat=c;render()};
 window.addCart=(id,portion='full')=>{const m=S.menu.find(x=>x.id===id);if(!m)return;const p=availablePortions(m).some(x=>x.key===portion)?portion:'full';const f=S.cart.find(x=>cartKey(x.id,x.portion)===cartKey(id,p));f?f.qty++:S.cart.push({...m,portion:p,price:portionPrice(m,p),hasPortions:availablePortions(m).length>1,qty:1});render()};
@@ -151,12 +165,12 @@ window.delMenu=id=>{if(!canMenu())return toast(t('ownerOnly'));audit('Menu item 
 window.kotDone=id=>{if(!ACCOUNT_TYPES.includes(role()))return toast(t('notAllowedRole'));const o=S.orders.find(o=>o.id===id);o.status=o.status==='kitchen'?'ready':'served';render();toast(t('updated'))};
 function switchTab(name){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='tab-'+name));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));window.scrollTo(0,0)}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-$('menuSearch').oninput=render;if($('menuManageSearch'))$('menuManageSearch').oninput=render;$('clearCart').onclick=()=>{S.cart=[];S.discount={type:'pct',value:0};$('paidAmt').value='';render()};
+$('menuSearch').oninput=render;if($('menuManageSearch'))$('menuManageSearch').oninput=render;$('clearCart').onclick=()=>{S.cart=[];S.discount={type:'pct',value:0};if(S.tableCarts)delete S.tableCarts[S.selectedTable];$('paidAmt').value='';render()};
 $('discType').onchange=()=>{S.discount.type=$('discType').value;save();renderTotals()};
 $('discValue').oninput=()=>{S.discount.value=Math.max(0,+$('discValue').value||0);save();renderTotals()};
 $('paidAmt').oninput=renderTotals;
 window.setDiscPct=n=>{if(!canBill())return toast(t('billingOnly'));S.discount={type:'pct',value:n};save();render()};
-function makeOrder(status){if(!S.cart.length)return toast(t('cartEmpty'));const t=totals(S.cart);const o={id:S.seq++,table:$('orderTable').value,type:$('orderType').value,customer:$('custName').value,phone:$('custPhone').value,note:$('orderNote').value,items:JSON.parse(JSON.stringify(S.cart)),...t,status,at:new Date().toISOString(),by:session?session.name+' ('+session.role+')':''};S.orders.push(o);S.cart=[];S.discount={type:'pct',value:0};$('paidAmt').value='';return o}
+function makeOrder(status){if(!S.cart.length)return toast(t('cartEmpty'));const t=totals(S.cart);const o={id:S.seq++,table:S.selectedTable,type:$('orderType').value,customer:$('custName').value,phone:$('custPhone').value,note:$('orderNote').value,items:JSON.parse(JSON.stringify(S.cart)),...t,status,at:new Date().toISOString(),by:session?session.name+' ('+session.role+')':''};S.orders.push(o);S.cart=[];S.discount={type:'pct',value:0};if(S.tableCarts)delete S.tableCarts[S.selectedTable];$('paidAmt').value='';return o}
 $('sendKitchen').onclick=()=>{const o=makeOrder('kitchen');if(o){render();switchTab('kitchen');audit('KOT sent #'+o.id);toast(t('kotSent'))}};
 $('checkout').onclick=()=>{if(!canBill())return toast(t('billingOnly'));const ct=totals(S.cart);const paid=+$('paidAmt').value||ct.total;if(paid<ct.total)return toast(t('paidLess'));const o=makeOrder('paid');if(o){o.method=$('payMethod').value;const prior=o.table?S.orders.find(x=>x.id!==o.id&&x.table==o.table&&x.status==='served'):null;if(prior){prior.status='closed';prior.freedAt=new Date().toISOString();prior.freedBy='bill paid #'+o.id}audit('Bill paid #'+o.id+' '+money(o.total)+' via '+o.method+(o.discount>0?' · discount −'+money(o.discount):''));o.paid=paid;o.change=paid-o.total;render();toast(t('billPaidChange')+money(o.change))}};
 $('addMenu').onclick=()=>{if(!canMenu())return toast(t('ownerOnly'));if(!$('newName').value||!$('newPrice').value)return toast(t('namePrice'));const full=+$('newPrice').value,quarter=+$('newPriceQ').value||null,half=+$('newPriceH').value||null;if((quarter&&quarter>=full)||(half&&half>=full)||(quarter&&half&&quarter>=half))return toast(t('portionOrder'));
