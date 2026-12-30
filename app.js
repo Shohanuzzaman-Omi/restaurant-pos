@@ -1,20 +1,21 @@
 const KEY='restaurant_pos_v1';
-const seed=()=>({settings:{name:'Dhaka Dine Restaurant',vat:5,service:5,tables:12,maxDiscount:20},lang:'en',seq:1,menu:[
+const seed=()=>({settings:{name:'Dhaka Dine Restaurant',vat:5,service:5,tables:12,maxDiscount:20,deliveryCharge:60,freeDeliveryAbove:1000,whatsapp:''},lang:'en',seq:1,menu:[
 {id:'m1',name:'Chicken Biryani',cat:'Main',price:280,portions:{quarter:90,half:160,full:280},time:15},{id:'m2',name:'Beef Tehari',cat:'Main',price:320,portions:{quarter:100,half:180,full:320},time:15},{id:'m3',name:'Chicken Burger',cat:'Fast Food',price:220,time:10},{id:'m4',name:'French Fries',cat:'Fast Food',price:140,time:8},{id:'m5',name:'Thai Soup',cat:'Starter',price:260,portions:{quarter:80,half:140,full:260},time:12},{id:'m6',name:'Spring Roll',cat:'Starter',price:180,time:10},{id:'m7',name:'Cold Coffee',cat:'Drinks',price:160,time:5},{id:'m8',name:'Mint Lemonade',cat:'Drinks',price:120,time:5},{id:'m9',name:'Faluda',cat:'Dessert',price:200,time:7},{id:'m10',name:'Kacchi Biryani',cat:'Main',price:450,portions:{quarter:140,half:260,full:450},time:20}],
-orders:[],cart:[],selectedTable:'1',tableCarts:{},cat:'All',staff:[{...DEMO_ACCOUNT}],audit:[],discount:{type:'pct',value:0}});
+orders:[],onlineOrders:[],onlineSeq:1,websiteApi:{baseUrl:'',apiKey:'',lastSync:'',menuFingerprint:''},syncQueue:[],cart:[],selectedTable:'1',tableCarts:{},cat:'All',staff:[{...DEMO_ACCOUNT}],audit:[],discount:{type:'pct',value:0}});
 // Run 7: no public account creation. Demo = one Shohan account; real
 // restaurants are created only in backend.html and start blank/isolated.
-const blankSeed=(name,owner)=>({settings:{name:name||'Restaurant',vat:5,service:5,tables:12,maxDiscount:20},lang:'en',seq:1,menu:[],orders:[],cart:[],selectedTable:'1',tableCarts:{},cat:'All',staff:owner?[owner]:[],audit:[],discount:{type:'pct',value:0}});
+const blankSeed=(name,owner)=>({settings:{name:name||'Restaurant',vat:5,service:5,tables:12,maxDiscount:20,deliveryCharge:60,freeDeliveryAbove:0,whatsapp:''},lang:'en',seq:1,menu:[],orders:[],onlineOrders:[],onlineSeq:1,websiteApi:{baseUrl:'',apiKey:'',lastSync:'',menuFingerprint:''},syncQueue:[],cart:[],selectedTable:'1',tableCarts:{},cat:'All',staff:owner?[owner]:[],audit:[],discount:{type:'pct',value:0}});
 let tenantCode=DEMO_CODE, loginTenant=DEMO_CODE, loginRestaurant=null;
 function normalizeState(){S.staff=S.staff||[];S.audit=S.audit||[];S.discount=S.discount||{type:'pct',value:0};S.menu=S.menu||[];S.orders=S.orders||[];S.cart=S.cart||[];S.tableCarts=S.tableCarts||{};if(S.selectedTable==null)S.selectedTable='1';S.selectedTable=String(S.selectedTable);S.tableCarts[S.selectedTable]={cart:S.cart,discount:S.discount};
 if(tenantCode===DEMO_CODE&&!S.staff.some(s=>s.id===DEMO_ACCOUNT.id))S.staff.unshift({...DEMO_ACCOUNT});
-S.menu.forEach(m=>{m.portions=normalizePortions(m);m.price=m.portions.full});if(S.settings.maxDiscount==null)S.settings.maxDiscount=20;if(S.lang!=='bn')S.lang='en'}
+S.onlineOrders=S.onlineOrders||[];S.onlineSeq=S.onlineSeq||1;S.websiteApi=S.websiteApi||{baseUrl:'',apiKey:'',lastSync:'',menuFingerprint:''};S.syncQueue=S.syncQueue||[];if(S.settings.deliveryCharge==null)S.settings.deliveryCharge=60;if(S.settings.freeDeliveryAbove==null)S.settings.freeDeliveryAbove=0;S.settings.whatsapp=S.settings.whatsapp||'';S.menu.forEach(m=>{m.portions=normalizePortions(m);m.price=m.portions.full;if(m.available==null)m.available=true;if(m.publishOnline==null)m.publishOnline=true;m.photo=m.photo||''});if(S.settings.maxDiscount==null)S.settings.maxDiscount=20;if(S.lang!=='bn')S.lang='en'}
 function loadTenant(code,fallback){tenantCode=normalizeCode(code)||DEMO_CODE;loginTenant=tenantCode;
 try{S=JSON.parse(localStorage.getItem(tenantKey(tenantCode)))||fallback()}catch(e){S=fallback()}
 normalizeState();return S}
 let S;loadTenant(DEMO_CODE,seed);
 const save=()=>localStorage.setItem(tenantKey(tenantCode),JSON.stringify(S));
 const $=id=>document.getElementById(id), money=n=>'৳'+Math.round(n).toLocaleString('en-IN');
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // ---- Complete EN/BN toggle (run 2): English default, no mixed UI ----
 const t=k=>(I18N[S.lang]&&I18N[S.lang][k])||I18N.en[k]||k;
 const roleLabel=r=>t('role'+r), statusLabel=s=>t('status'+s[0].toUpperCase()+s.slice(1)), typeLabel=ty=>t('type'+ty[0].toUpperCase()+ty.slice(1));
@@ -72,7 +73,7 @@ loginRestaurant=r;save();
 $('codeMsg').textContent=t('codeVerified')+r.name+' · '+t('membershipUntil')+new Date(r.expiresAt).toLocaleDateString()+(st==='grace'?' · '+t('graceWarning'):'');
 showLogin()}
 function enterApp(){$('loginOverlay').hidden=true;applyGates();render();const first=ROLE_TABS[role()][0];switchTab(first)}
-function applyGates(){document.querySelectorAll('#tabs button').forEach(b=>b.hidden=!canTab(b.dataset.tab));$('staffChip').textContent=session?session.name+' · '+roleLabel(session.role):'';$('staffCard').style.display=role()==='Owner'?'':'none';$('auditCard').style.display=role()==='Owner'?'':'none';document.querySelector('.pay').style.display=canBill()?'':'none';$('discountBox').style.display=canBill()?'':'none';$('payHint').style.display=canBill()?'':'none';$('sendKitchen').style.display=role()==='Kitchen'?'none':'';$('resetDemo').style.display=tenantCode===DEMO_CODE?'':'none'}
+function applyGates(){document.querySelectorAll('#tabs button').forEach(b=>b.hidden=!canTab(b.dataset.tab));$('staffChip').textContent=session?session.name+' · '+roleLabel(session.role):'';$('staffCard').style.display=role()==='Owner'?'':'none';$('auditCard').style.display=role()==='Owner'?'':'none';document.querySelector('.pay').style.display=canBill()?'':'none';$('discountBox').style.display=canBill()?'':'none';$('payHint').style.display=canBill()?'':'none';$('sendKitchen').style.display=role()==='Kitchen'?'none':'';$('resetDemo').style.display=tenantCode===DEMO_CODE?'':'none';const wc=$('websiteApiCard');if(wc)wc.style.display=role()==='Owner'?'':'none'}
 let failCount=0,lockUntil=0;
 $('demoBtn').onclick=enterDemo;
 $('verifyCodeBtn').onclick=verifyRestaurantCode;
@@ -105,12 +106,15 @@ function render(){ $('shopName').textContent=S.settings.name;
  if(document.activeElement!==$('discValue'))$('discValue').value=S.discount.value||'';
  $('discType').value=S.discount.type;renderTotals();
  const kots=S.orders.filter(o=>o.status==='kitchen'||o.status==='ready');
- $('kotBadge').textContent=kots.length?'('+kots.length+')':'';
- $('kitchenList').innerHTML=kots.length?kots.map(o=>`<div class="kot"><h3>KOT-${o.id} · ${o.table?t('table')+' '+o.table:typeLabel(o.type)}</h3><p>${o.items.map(i=>i.qty+' × '+i.name+(i.hasPortions?' ('+t(i.portion||'full')+')':'')).join('<br>')}</p><p>📝 ${o.note||'-'} · ⏱ ~${Math.max(...o.items.map(i=>i.time||10))} ${t('min')}</p><button class="primary" onclick="kotDone(${o.id})">${o.status==='kitchen'?t('ready'):t('served')}</button></div>`).join(''):'<p>'+t('noKitchenOrders')+'</p>';
+ const onlineKots=(S.onlineOrders||[]).filter(o=>o.status==='confirmed'||o.status==='preparing');
+ $('kotBadge').textContent=(kots.length+onlineKots.length)?'('+(kots.length+onlineKots.length)+')':'';
+ const newOnline=(S.onlineOrders||[]).filter(o=>o.status==='new').length;const ob=$('onlineBadge');if(ob)ob.textContent=newOnline?'('+newOnline+')':'';
+ $('kitchenList').innerHTML=kots.length?kots.map(o=>`<div class="kot"><h3>KOT-${o.id} · ${o.table?t('table')+' '+o.table:typeLabel(o.type)}</h3><p>${o.items.map(i=>i.qty+' × '+i.name+(i.hasPortions?' ('+t(i.portion||'full')+')':'')).join('<br>')}</p><p>📝 ${o.note||'-'} · ⏱ ~${Math.max(...o.items.map(i=>i.time||10))} ${t('min')}</p><button class="primary" onclick="kotDone(${o.id})">${o.status==='kitchen'?t('ready'):t('served')}</button></div>`).join(''):(onlineKots.length?'':'<p>'+t('noKitchenOrders')+'</p>');
+ if(onlineKots.length)$('kitchenList').innerHTML+=onlineKots.map(o=>`<div class="kot online-kot"><h3>${t('onlineBadge')} ${esc(o.id)} · ${t('online'+o.status[0].toUpperCase()+o.status.slice(1))}</h3><p>${o.items.map(i=>i.qty+' × '+esc(i.name)+(i.hasPortions?' ('+t(i.portion||'full')+')':'')).join('<br>')}</p><p>📝 ${esc(o.note||'-')}</p>${o.status==='confirmed'?`<button class="primary" onclick="onlineAction('${o.id}','preparing')">${t('actPreparing')}</button>`:''}</div>`).join('');
  const mq=($('menuManageSearch')&&$('menuManageSearch').value||'').toLowerCase();
  const menuShown=S.menu.filter(m=>m.name.toLowerCase().includes(mq)||(m.cat||'').toLowerCase().includes(mq));
- $('menuList').innerHTML=[...new Set(menuShown.map(m=>m.cat||'Main'))].map(cat=>`<div class="menu-group"><h3>${cat} <span>${menuShown.filter(m=>(m.cat||'Main')===cat).length} ${t('itemsCount')}</span></h3>`+menuShown.filter(m=>(m.cat||'Main')===cat).map(m=>`<div class="menu-row"><span class="menu-row-main"><b>${m.name}</b><small>⏱ ${m.time} ${t('min')}</small><span class="portion-pills">${availablePortions(m).map(p=>`<em class="${p.key==='full'?'default':''}">${t(p.key)} ${money(p.price)}</em>`).join('')}</span></span><b class="menu-row-price">${money(m.portions.full)}</b><span class="menu-row-actions"><button class="edit-soft" onclick="editMenu('${m.id}')">${t('edit')}</button><button class="danger-soft" onclick="delMenu('${m.id}')">${t('delete')}</button></span></div>`).join('')+'</div>').join('')||'<p class="muted">'+t('noOrders')+'</p>';
- renderReports();
+ $('menuList').innerHTML=[...new Set(menuShown.map(m=>m.cat||'Main'))].map(cat=>`<div class="menu-group"><h3>${cat} <span>${menuShown.filter(m=>(m.cat||'Main')===cat).length} ${t('itemsCount')}</span></h3>`+menuShown.filter(m=>(m.cat||'Main')===cat).map(m=>`<div class="menu-row"><span class="menu-row-main"><b>${m.name}</b><small>⏱ ${m.time} ${t('min')}</small><span class="portion-pills">${m.available===false?`<em class="unavail">${t('unavailable')}</em>`:''}${m.publishOnline!==false?`<em>${t('onlineBadge')}</em>`:''}${availablePortions(m).map(p=>`<em class="${p.key==='full'?'default':''}">${t(p.key)} ${money(p.price)}</em>`).join('')}</span></span><b class="menu-row-price">${money(m.portions.full)}</b><span class="menu-row-actions"><button class="edit-soft" onclick="editMenu('${m.id}')">${t('edit')}</button><button class="danger-soft" onclick="delMenu('${m.id}')">${t('delete')}</button></span></div>`).join('')+'</div>').join('')||'<p class="muted">'+t('noOrders')+'</p>';
+ renderOnline();renderReports();
  [['setName',S.settings.name],['setVat',S.settings.vat],['setService',S.settings.service],['setTables',S.settings.tables],['setMaxDiscount',S.settings.maxDiscount]].forEach(([id,v])=>{if(document.activeElement!==$(id))$(id).value=v});
  renderStaff();renderAudit();applyGates();
  applyLang();
@@ -129,7 +133,7 @@ function renderReports(){
  $('reportDate').disabled=reportMode!=='day';$('reportMonth').disabled=reportMode!=='month';
  const list=filteredOrders(),sum=summarize(list);
  $('reportPeriod').textContent=t('reportPeriod')+': '+(reportMode==='all'?t('reportAll'):reportAnchor())+' · '+S.settings.name;
- $('reportStats').innerHTML=`<div class="stat"><b>${sum.orders}</b>${t('orders')}</div><div class="stat"><b>${money(sum.sales)}</b>${t('paidSales')}</div><div class="stat"><b>${money(sum.avgBill)}</b>${t('avgBill')}</div><div class="stat"><b>${money(sum.discount)}</b>${t('totalDiscount')}</div><div class="stat"><b>${sum.unpaidCount}</b>${t('unpaid')}</div><div class="stat"><b>${money(sum.vat+sum.service)}</b>${t('vat')} + ${t('service')}</div>`;
+ $('reportStats').innerHTML=`<div class="stat"><b>${sum.orders}</b>${t('orders')}</div><div class="stat"><b>${money(sum.sales)}</b>${t('paidSales')}</div><div class="stat"><b>${money(sum.avgBill)}</b>${t('avgBill')}</div><div class="stat"><b>${money(sum.discount)}</b>${t('totalDiscount')}</div><div class="stat"><b>${sum.unpaidCount}</b>${t('unpaid')}</div><div class="stat"><b>${money(sum.vat+sum.service)}</b>${t('vat')} + ${t('service')}</div><div class="stat"><b>${money(onlineSummary(filterOrders(S.onlineOrders||[],reportMode,reportAnchor())).deliveredTotal)}</b>${t('onlineTotal')}</div>`;
  const pb=paymentBreakdown(list);
  $('payBreakdown').innerHTML=pb.length?pb.map(p=>`<div class="cart-line"><span>${p.method} · ${p.count} ${t('orders')}</span><b>${money(p.total)}</b></div>`).join(''):'<p class="muted">'+t('noPaidOrders')+'</p>';
  const ti=topItems(list,5);
@@ -155,10 +159,10 @@ window.setCat=c=>{S.cat=c;render()};
 window.addCart=(id,portion='full')=>{const m=S.menu.find(x=>x.id===id);if(!m)return;const p=availablePortions(m).some(x=>x.key===portion)?portion:'full';const f=S.cart.find(x=>cartKey(x.id,x.portion)===cartKey(id,p));f?f.qty++:S.cart.push({...m,portion:p,price:portionPrice(m,p),hasPortions:availablePortions(m).length>1,qty:1});render()};
 window.chg=(x,d)=>{S.cart[x].qty+=d;if(S.cart[x].qty<1)S.cart.splice(x,1);render()};
 let editingMenuId=null;
-function clearMenuForm(){editingMenuId=null;['newName','newCat','newPrice','newPriceQ','newPriceH','newTime'].forEach(id=>$(id).value='');$('addMenu').textContent=t('add');$('cancelEdit').hidden=true;$('editingNote').hidden=true}
+function clearMenuForm(){editingMenuId=null;['newName','newCat','newPrice','newPriceQ','newPriceH','newTime','newPhoto'].forEach(id=>$(id).value='');$('newAvailable').checked=true;$('newPublish').checked=true;$('addMenu').textContent=t('add');$('cancelEdit').hidden=true;$('editingNote').hidden=true}
 window.editMenu=id=>{if(!canMenu())return toast(t('ownerOnly'));const m=S.menu.find(x=>x.id===id);if(!m)return;editingMenuId=id;
  $('newName').value=m.name;$('newCat').value=m.cat||'';$('newTime').value=m.time||10;
- $('newPriceQ').value=m.portions&&m.portions.quarter?m.portions.quarter:'';$('newPriceH').value=m.portions&&m.portions.half?m.portions.half:'';$('newPrice').value=m.portions?m.portions.full:m.price;
+ $('newPhoto').value=m.photo||'';$('newAvailable').checked=m.available!==false;$('newPublish').checked=m.publishOnline!==false;$('newPriceQ').value=m.portions&&m.portions.quarter?m.portions.quarter:'';$('newPriceH').value=m.portions&&m.portions.half?m.portions.half:'';$('newPrice').value=m.portions?m.portions.full:m.price;
  $('addMenu').textContent=t('updateItem');$('cancelEdit').hidden=false;$('editingNote').hidden=false;$('editingNote').textContent=t('editingItem')+m.name;
  document.querySelector('.menu-add-card').scrollIntoView({behavior:'smooth',block:'start'});$('newName').focus()};
 window.delMenu=id=>{if(!canMenu())return toast(t('ownerOnly'));audit('Menu item deleted');S.menu=S.menu.filter(m=>m.id!==id);if(editingMenuId===id)clearMenuForm();render()};
@@ -174,11 +178,11 @@ function makeOrder(status){if(!S.cart.length)return toast(t('cartEmpty'));const 
 $('sendKitchen').onclick=()=>{const o=makeOrder('kitchen');if(o){render();switchTab('kitchen');audit('KOT sent #'+o.id);toast(t('kotSent'))}};
 $('checkout').onclick=()=>{if(!canBill())return toast(t('billingOnly'));const ct=totals(S.cart);const paid=+$('paidAmt').value||ct.total;if(paid<ct.total)return toast(t('paidLess'));const o=makeOrder('paid');if(o){o.method=$('payMethod').value;const prior=o.table?S.orders.find(x=>x.id!==o.id&&x.table==o.table&&x.status==='served'):null;if(prior){prior.status='closed';prior.freedAt=new Date().toISOString();prior.freedBy='bill paid #'+o.id}audit('Bill paid #'+o.id+' '+money(o.total)+' via '+o.method+(o.discount>0?' · discount −'+money(o.discount):''));o.paid=paid;o.change=paid-o.total;render();toast(t('billPaidChange')+money(o.change))}};
 $('addMenu').onclick=()=>{if(!canMenu())return toast(t('ownerOnly'));if(!$('newName').value||!$('newPrice').value)return toast(t('namePrice'));const full=+$('newPrice').value,quarter=+$('newPriceQ').value||null,half=+$('newPriceH').value||null;if((quarter&&quarter>=full)||(half&&half>=full)||(quarter&&half&&quarter>=half))return toast(t('portionOrder'));
- const data={name:$('newName').value.trim(),cat:$('newCat').value.trim()||'Main',price:full,portions:{quarter,half,full},time:+$('newTime').value||10};
+ const data={name:$('newName').value.trim(),cat:$('newCat').value.trim()||'Main',price:full,portions:{quarter,half,full},time:+$('newTime').value||10,photo:/^https?:\/\//.test($('newPhoto').value.trim())?$('newPhoto').value.trim():'',available:$('newAvailable').checked,publishOnline:$('newPublish').checked};
  if(editingMenuId){const m=S.menu.find(x=>x.id===editingMenuId);if(m){Object.assign(m,data);audit('Menu item updated: '+data.name)}clearMenuForm();render();toast(t('itemUpdated'));return}
  S.menu.push({id:'m'+Date.now(),...data});clearMenuForm();audit('Menu item added');render()};
 $('cancelEdit').onclick=()=>clearMenuForm();
-$('saveSettings').onclick=()=>{if(role()!=='Owner')return toast(t('ownerOnly'));audit('Settings saved');S.settings={name:$('setName').value,vat:+$('setVat').value,service:+$('setService').value,tables:Math.min(60,Math.max(1,+$('setTables').value||12)),maxDiscount:Math.min(100,Math.max(0,+$('setMaxDiscount').value||0))};render();toast(t('saved'))};
+$('saveSettings').onclick=()=>{if(role()!=='Owner')return toast(t('ownerOnly'));audit('Settings saved');S.settings={...S.settings,name:$('setName').value,vat:+$('setVat').value,service:+$('setService').value,tables:Math.min(60,Math.max(1,+$('setTables').value||12)),maxDiscount:Math.min(100,Math.max(0,+$('setMaxDiscount').value||0))};render();toast(t('saved'))};
 $('resetDemo').onclick=()=>{if(role()!=='Owner'||tenantCode!==DEMO_CODE)return toast(t('ownerOnly'));if(confirm(t('resetConfirm'))){S=seed();session=null;sessionStorage.removeItem('restaurant_pos_session');save();showLogin(t('resetDone'))}};
 $('langBtn').onclick=()=>{S.lang=S.lang==='bn'?'en':'bn';save();if(!$('loginOverlay').hidden)showLogin();else render()};
 $('loginLangBtn').onclick=()=>{S.lang=S.lang==='bn'?'en':'bn';save();showLogin()};
@@ -195,4 +199,132 @@ if(migratedAccounts){audit('Accounts migrated to Owner/Billing/Kitchen ('+migrat
  }
  if(validSession())enterApp();else showLogin();
 })();
+
+// ---- Online sales + Website API (v15) ----
+// Inbox: New -> Confirmed -> Preparing -> Delivered (COD cash collected,
+// bridged into reports as a paid delivery order) or Cancelled.
+// Kitchen: preparing only. Billing/Owner: confirm/cancel/deliver.
+function renderOnline(){
+ const list=S.onlineOrders||[],sum=onlineSummary(list);
+ $('onlineStats').innerHTML=`<div class="stat"><b>${sum.new}</b>${t('onlineNew')}</div><div class="stat"><b>${sum.confirmed+sum.preparing}</b>${t('onlinePreparing')}</div><div class="stat"><b>${sum.delivered}</b>${t('onlineDelivered')}</div><div class="stat"><b>${money(sum.deliveredTotal)}</b>${t('onlineTotal')}</div>`;
+ const visible=role()==='Kitchen'?list.filter(o=>o.status==='confirmed'||o.status==='preparing'):list;
+ $('onlineList').innerHTML=visible.length?visible.slice().reverse().map(o=>{
+  const acts=onlineActionsFor(role(),o.status);
+  const btn=a=>a==='confirmed'?`<button class="primary" onclick="onlineAction('${o.id}','confirmed')">${t('actConfirm')}</button>`
+   :a==='preparing'?`<button class="primary" onclick="onlineAction('${o.id}','preparing')">${t('actPreparing')}</button>`
+   :a==='delivered'?`<button class="primary" onclick="onlineAction('${o.id}','delivered')">${t('actDelivered')}</button>`
+   :`<button class="danger-soft" onclick="onlineAction('${o.id}','cancelled')">${t('actCancel')}</button>`;
+  return `<div class="kot online-card st-${o.status}"><div class="table-top"><h3>🌐 ${esc(o.id)}</h3><span class="status-pill ${o.status}">${t('online'+o.status[0].toUpperCase()+o.status.slice(1))}</span></div>
+  <p><b>${esc(o.customer)}</b> · 📞 ${esc(o.phone)}<br>📍 ${esc(o.address)}${o.note?'<br>📝 '+esc(o.note):''}</p>
+  <p>${o.items.map(i=>i.qty+' × '+esc(i.name)+(i.hasPortions?' ('+t(i.portion||'full')+')':'')+' — '+money(i.price*i.qty)).join('<br>')}</p>
+  <p>${t('subtotal')} ${money(o.sub)} · ${t('vat')} ${money(o.vat)} · ${t('service')} ${money(o.service)} · ${t('deliveryCharge')} ${o.delivery?money(o.delivery):t('freeDelivery')}<br><span class="grand">${t('total')} ${money(o.total)}</span> · ${t('cod')}</p>
+  <small class="muted">${esc(o.source||'Website')} · ${new Date(o.at).toLocaleString()}</small>
+  ${acts.length?'<div class="row wrap-row">'+acts.map(btn).join('')+'</div>':''}</div>`}).join('')
+  :'<p class="muted">'+t('noOnlineOrders')+'</p>';
+ const api=S.websiteApi||{};
+ if(document.activeElement!==$('apiBaseUrl'))$('apiBaseUrl').value=api.baseUrl||'';
+ if(document.activeElement!==$('setWhatsapp'))$('setWhatsapp').value=S.settings.whatsapp||'';
+ if(document.activeElement!==$('setDeliveryCharge'))$('setDeliveryCharge').value=S.settings.deliveryCharge;
+ if(document.activeElement!==$('setFreeAbove'))$('setFreeAbove').value=S.settings.freeDeliveryAbove;
+ $('apiKeyShow').textContent=api.apiKey||'—';
+ $('syncStatus').textContent=t('lastSync')+(api.lastSync?new Date(api.lastSync).toLocaleString():t('never'))+' · '+(S.syncQueue||[]).length+' '+t('queued');
+}
+window.onlineAction=(id,to)=>{
+ const o=(S.onlineOrders||[]).find(x=>x.id===id);if(!o)return;
+ if(!onlineActionsFor(role(),o.status).includes(to)||!canOnlineTransition(o.status,to))return toast(t('notAllowedRole'));
+ if(to==='cancelled'&&!confirm(t('confirmCancelOnline')))return;
+ o.status=to;o['at_'+to]=new Date().toISOString();
+ if(to==='delivered'){
+  // Bridge into reports/cash: a paid delivery order, COD collected.
+  S.orders.push({id:S.seq++,table:'',type:'delivery',customer:o.customer,phone:o.phone,note:o.note,
+   items:JSON.parse(JSON.stringify(o.items)),sub:o.sub,discount:0,vat:o.vat,service:o.service,
+   delivery:o.delivery,total:o.total,status:'paid',method:'Cash',paid:o.total,change:0,
+   onlineId:o.id,at:new Date().toISOString(),by:session?session.name+' ('+session.role+')':''});
+ }
+ audit('Online order '+id+' -> '+to);
+ S.syncQueue=enqueueSync(S.syncQueue,{type:'onlineStatus',orderId:id,clientOrderId:o.clientOrderId||'',status:to,at:new Date().toISOString()});
+ render();toast(t('updated'));flushSyncQueue();
+};
+function importOnlineRaw(raws,source){
+ const r=importOnlineOrders(S.onlineOrders,raws,S.menu,S.settings,S.onlineSeq);
+ S.onlineSeq=r.nextSeq;S.onlineOrders.push(...r.added);
+ if(r.added.length)audit('Online orders imported: '+r.added.length+' ('+source+')');
+ render();
+ toast(t('onlineImported')+r.added.length+' · '+r.duplicates+t('onlineDup')+' · '+r.rejected.length+t('onlineRejected'));
+ return r;
+}
+$('importJsonBtn').onclick=()=>{
+ if(!canBill())return toast(t('billingOnly'));
+ try{const d=JSON.parse($('importJsonText').value);
+  const raws=Array.isArray(d)?d:(d.orders||[d]);
+  importOnlineRaw(raws.map(o=>({source:'JSON import',...o})),'JSON');
+  $('importJsonText').value='';
+ }catch(e){toast(t('onlineRejected')+': JSON')}
+};
+$('saveOnline').onclick=()=>{
+ if(role()!=='Owner')return toast(t('ownerOnly'));
+ S.websiteApi.baseUrl=$('apiBaseUrl').value.trim();
+ S.settings.whatsapp=$('setWhatsapp').value.replace(/\D/g,'');
+ S.settings.deliveryCharge=Math.max(0,+$('setDeliveryCharge').value||0);
+ S.settings.freeDeliveryAbove=Math.max(0,+$('setFreeAbove').value||0);
+ audit('Online settings saved');render();toast(t('saved'));maybePublishMenu(true);
+};
+$('genApiKey').onclick=()=>{
+ if(role()!=='Owner')return toast(t('ownerOnly'));
+ S.websiteApi.apiKey=genApiKey();S.websiteApi.menuFingerprint='';
+ audit('Website API key rotated');render();toast(t('keyRotated'));maybePublishMenu(true);
+};
+async function copyText(txt){try{await navigator.clipboard.writeText(txt);toast(t('linkCopied'))}catch(e){prompt(t('linkCopied'),txt)}}
+const orderPageLink=()=>{const api=S.websiteApi;const link=websiteApiLink(api.baseUrl,tenantCode,api.apiKey);
+ return location.origin+location.pathname.replace(/[^/]*$/,'')+'order.html'+(link?'?api='+encodeURIComponent(link):'')};
+$('copyApiLink').onclick=()=>{const link=websiteApiLink(S.websiteApi.baseUrl,tenantCode,S.websiteApi.apiKey);
+ if(!link)return toast(t('apiNotSet'));copyText(link)};
+$('copyOrderPage').onclick=()=>copyText(orderPageLink());
+// API transport: POST JSON to the Apps Script /exec (text/plain avoids
+// CORS preflight, same pattern as Super Shop POS). Polling, not push.
+async function apiPost(payload){
+ const api=S.websiteApi;if(!api.baseUrl||!api.apiKey)throw new Error('api_not_set');
+ const res=await fetch(api.baseUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+  body:JSON.stringify({code:tenantCode,key:api.apiKey,...payload})});
+ const data=await res.json();if(!data.ok)throw new Error(data.error||'api_error');return data;
+}
+async function maybePublishMenu(force){
+ const api=S.websiteApi;if(!api.baseUrl||!api.apiKey)return false;
+ const payload=menuPayload(S.menu,S.settings,tenantCode);
+ const fp=fingerprint(JSON.stringify(payload));
+ if(!force&&fp===api.menuFingerprint)return false;
+ try{await apiPost({action:'pushMenu',menu:payload});
+  api.menuFingerprint=fp;api.lastSync=new Date().toISOString();save();return true;
+ }catch(e){S.syncQueue=enqueueSync(S.syncQueue,{type:'pushMenu',fingerprint:fp,at:new Date().toISOString()});save();return false}
+}
+async function flushSyncQueue(){
+ if(!(S.syncQueue||[]).length||!S.websiteApi.baseUrl||!S.websiteApi.apiKey)return;
+ for(const ev of [...S.syncQueue]){
+  try{
+   if(ev.type==='onlineStatus')await apiPost({action:'updateOnlineStatus',clientOrderId:ev.clientOrderId,orderId:ev.orderId,status:ev.status});
+   else if(ev.type==='pushMenu'){const ok=await maybePublishMenu(true);if(!ok)continue}
+   S.syncQueue=ackSync(S.syncQueue,ev);
+  }catch(e){/* stays queued, retried on next poll */}
+ }
+ save();
+}
+async function syncOnline(manual){
+ const api=S.websiteApi;
+ if(!api.baseUrl||!api.apiKey){if(manual)toast(t('apiNotSet'));return}
+ try{
+  await maybePublishMenu(false);
+  const data=await apiPost({action:'pullOrders'});
+  const fresh=(data.orders||[]).filter(o=>!['delivered','cancelled'].includes(o.status)||true);
+  if(fresh.length)importOnlineRaw(fresh,'Website API');
+  await flushSyncQueue();
+  api.lastSync=new Date().toISOString();save();render();
+  if(manual)toast(t('syncDone'));
+ }catch(e){if(manual)toast(t('syncFailed'))}
+}
+$('syncNowBtn').onclick=()=>syncOnline(true);
+$('syncMenuBtn').onclick=async()=>{const ok=await maybePublishMenu(true);toast(ok?t('syncDone'):t('syncFailed'));render()};
+// Poll ~20s while signed in and tab visible; menu fingerprint checked
+// each poll so price/availability changes publish automatically.
+setInterval(()=>{if(validSession()&&!document.hidden)syncOnline(false)},20000);
+
 if(typeof module!=='undefined')module.exports={totals,seed,ROLE_TABS,SESSION_HOURS,pinOk};

@@ -386,3 +386,17 @@ input:focus,select:focus,textarea:focus{outline:2px solid #2ee59d66;border-color
  .card,.cart,.kot,.table-card,.stat{background:#fff;color:#000;box-shadow:none}
  .card h2,.card h3,.muted,small{color:#000}
 }
+
+/* v15 online sales */
+.online-card{border-top:4px solid #00c878}.online-card.st-new{border-top-color:#ffd166;box-shadow:0 0 0 2px #ffd16655}
+.online-card.st-cancelled{opacity:.55}.online-kot{border-top:4px solid #00c878}
+.status-pill.new{background:#ffd166;color:#241a00}.status-pill.confirmed{background:#7be495;color:#04120b}
+.status-pill.preparing{background:#ffb37a;color:#2a1400}.status-pill.delivered{background:#00c878;color:#04120b}
+.status-pill.cancelled{background:#5a2a2a;color:#ffb3b3}
+.wrap-row{flex-wrap:wrap}.check-label{display:flex;align-items:center;gap:8px}
+.check-label input{width:auto}textarea{width:100%;max-width:100%;min-width:0}
+.portion-pills em.unavail{background:#5a2a2a;color:#ffb3b3}
+#onlineBadge,#kotBadge{color:#ffd166}
+@media(max-width:700px){#tabs button{font-size:10px}}
+#onlineList{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+@media(max-width:700px){#onlineList{grid-template-columns:minmax(0,1fr)}}

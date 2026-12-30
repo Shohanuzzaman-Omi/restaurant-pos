@@ -34,3 +34,13 @@ deployed — until then backend + POS share one browser's storage.
    in backend, grant 1 month, verify code on POS, sign in as Owner, check
    blank menu/orders, exercise tables/order/kitchen/bill/reports at phone
    width, and confirm demo data appears nowhere in the new restaurant.
+
+## Website API / online orders (v15 code ready, deploy with the Sheet)
+- New tabs (setup() creates): WebsiteMenu, OnlineOrders, ApiKeys (key hash only).
+- POS Owner sets API base URL = the Web App /exec, generates the restaurant
+  key, Publish menu — first push registers the key hash for that code.
+  Key rotation after that needs the operator to clear the ApiKeys row for
+  the code, then the POS pushes again with the new key.
+- Order page link: order.html?api=<copied API link>. Customers order COD;
+  POS polls pullOrders ~20s while open (no instant push), status changes
+  queue offline. Until deployed: JSON import + WhatsApp fallback only.

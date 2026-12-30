@@ -1,0 +1,133 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Order Online — Cash on Delivery</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#070d0b;color:#eef6f1;padding-bottom:120px}
+header{padding:22px 18px 10px;background:radial-gradient(700px 300px at 80% -10%,rgba(0,200,120,.35),transparent),radial-gradient(500px 260px at 0 0,rgba(255,140,0,.25),transparent)}
+h1{margin:0;font-size:28px}header p{color:#b9d6c6;margin:6px 0}
+main{padding:12px 14px;max-width:760px;margin:auto}
+.cat{position:sticky;top:0;background:#070d0bee;padding:10px 0;display:flex;gap:8px;overflow-x:auto;z-index:5}
+.chip{border:1px solid #2c4a3c;background:#0e1a15;color:#eef6f1;border-radius:999px;padding:9px 16px;white-space:nowrap;cursor:pointer}
+.chip.on{background:#00c878;color:#04120b;font-weight:700}
+.item{display:flex;gap:12px;background:#0e1a15;border:1px solid #1e352a;border-radius:16px;padding:12px;margin:10px 0}
+.item img{width:84px;height:84px;object-fit:cover;border-radius:12px;background:#16261e}
+.item .ph{width:84px;height:84px;border-radius:12px;background:linear-gradient(135deg,#123527,#3a2a10);display:grid;place-items:center;font-size:34px;flex:none}
+.item b{font-size:17px}.muted{color:#9db8aa;font-size:13px}.price{color:#ffd166;font-weight:800}
+.portions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.portions button{background:#16261e;color:#eef6f1;border:1px solid #2c4a3c;border-radius:10px;padding:8px 10px;cursor:pointer}
+.portions button.def{border-color:#00c878}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0b1712f2;border-top:1px solid #2c4a3c;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;z-index:9}
+.bar .tot{flex:1}.bar .tot b{font-size:20px;color:#ffd166}
+button.primary{background:linear-gradient(90deg,#00c878,#7be495);color:#04120b;border:0;border-radius:12px;padding:14px 18px;font-weight:800;font-size:16px;cursor:pointer}
+button.wa{background:#25d366;color:#04120b;border:0;border-radius:12px;padding:14px 16px;font-weight:800;cursor:pointer}
+form{background:#0e1a15;border:1px solid #1e352a;border-radius:16px;padding:16px;margin:14px 0}
+label{display:block;margin:10px 0;font-size:14px;color:#b9d6c6}
+input,textarea{width:100%;margin-top:5px;background:#0a140f;color:#fff;border:1px solid #2c4a3c;border-radius:10px;padding:13px;font-size:16px}
+.line{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #234034}
+.qty button{width:34px;height:34px;border-radius:9px;background:#16261e;color:#fff;border:1px solid #2c4a3c;cursor:pointer}
+#msg{padding:12px;border-radius:12px;margin:10px 0;display:none}
+#msg.ok{display:block;background:#0d3320}#msg.err{display:block;background:#3a1414}
+@media(min-width:700px){.item img,.item .ph{width:110px;height:110px}}
+</style></head><body>
+<header><h1 id="restName">🍽️ Order Online</h1>
+<p>Order from your phone · <b>Cash on delivery</b> · No app, no extra platform charge.</p>
+<p class="muted" id="deliveryInfo"></p></header>
+<main>
+<div id="setup" hidden><form id="setupForm"><h3>Restaurant order link</h3>
+<p class="muted">Paste the API link from the Restaurant POS (Online Sales → Copy API link).</p>
+<label>API link<input id="apiLinkInput" placeholder="https://script.google.com/.../exec?action=menu&code=...&key=..."></label>
+<button class="primary" type="submit">Load menu</button></form></div>
+<div class="cat" id="cats"></div>
+<div id="menu"></div>
+<form id="checkout" hidden><h3>Your order</h3><div id="cartLines"></div>
+<div class="line"><span>Subtotal</span><b id="subTotal">৳0</b></div>
+<div class="line"><span>Delivery charge</span><b id="delTotal">৳0</b></div>
+<div class="line"><span><b>Total (pay cash on delivery)</b></span><b id="grandTotal">৳0</b></div>
+<label>Your name *<input id="cName" autocomplete="name" required></label>
+<label>Mobile number *<input id="cPhone" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" required></label>
+<label>Delivery address *<textarea id="cAddress" rows="2" required></textarea></label>
+<label>Note (optional)<input id="cNote" placeholder="Less spicy"></label>
+<div id="msg"></div>
+<button class="primary" type="submit" style="width:100%">✅ Place order — Cash on Delivery</button>
+<p class="muted">The restaurant confirms your order from their POS. If this page cannot reach them, use the WhatsApp button below.</p>
+</form>
+</main>
+<div class="bar"><div class="tot"><small class="muted" id="barCount">0 items</small><br><b id="barTotal">৳0</b></div>
+<button class="wa" id="waBtn">💬 WhatsApp</button>
+<button class="primary" id="goCheckout">Checkout →</button></div>
+<script>
+// Embeddable ordering page (v15): reads the menu from the POS API link
+// (?api=<link>), posts orders back to the same API. Prices shown here
+// are re-checked in the POS on import. WhatsApp is the fallback.
+const $=id=>document.getElementById(id), money=n=>'৳'+Math.round(n).toLocaleString('en-IN');
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let API=null,MENU=null,cart=[],cat='All';
+function parseLink(link){try{const u=new URL(link);const code=u.searchParams.get('code'),key=u.searchParams.get('key');
+ if(!code||!key)return null;return{base:u.origin+u.pathname,code,key}}catch(e){return null}}
+async function loadMenu(){
+ const res=await fetch(API.base+'?action=menu&code='+encodeURIComponent(API.code)+'&key='+encodeURIComponent(API.key));
+ const d=await res.json();if(!d.ok)throw new Error(d.error||'menu_failed');
+ MENU=d.menu;$('restName').textContent='🍽️ '+MENU.restaurant;
+ document.title='Order Online — '+MENU.restaurant;
+ $('deliveryInfo').textContent=MENU.deliveryCharge?('Delivery charge '+money(MENU.deliveryCharge)+(MENU.freeDeliveryAbove?' · Free above '+money(MENU.freeDeliveryAbove):'')):'Free delivery';
+ renderCats();renderMenu();$('checkout').hidden=false;
+}
+function renderCats(){const cats=['All',...new Set(MENU.items.map(i=>i.cat))];
+ $('cats').innerHTML=cats.map(c=>`<button class="chip ${cat===c?'on':''}" onclick="setCat('${esc(c)}')">${esc(c)}</button>`).join('')}
+window.setCat=c=>{cat=c;renderCats();renderMenu()};
+function portionsOf(i){return[['quarter',i.portions.quarter],['half',i.portions.half],['full',i.portions.full]].filter(p=>p[1]>0)}
+function renderMenu(){
+ $('menu').innerHTML=MENU.items.filter(i=>cat==='All'||i.cat===cat).map(i=>`<div class="item">
+ ${i.photo?`<img src="${esc(i.photo)}" alt="" loading="lazy">`:'<div class="ph">🍛</div>'}
+ <div style="flex:1;min-width:0"><b>${esc(i.name)}</b><div class="muted">${esc(i.cat)} · ⏱ ~${i.time} min</div>
+ <div class="portions">${portionsOf(i).map(([k,p])=>`<button class="${k==='full'?'def':''}" onclick="addItem('${i.id}','${k}')">${k==='full'?'Full plate':k[0].toUpperCase()+k.slice(1)} · <span class="price">${money(p)}</span> +</button>`).join('')}</div>
+ </div></div>`).join('')||'<p class="muted">Menu is being updated. Please order on WhatsApp.</p>';
+}
+window.addItem=(id,portion)=>{const i=MENU.items.find(x=>x.id===id);if(!i)return;
+ const f=cart.find(x=>x.id===id&&x.portion===portion);
+ if(f)f.qty++;else cart.push({id,name:i.name,portion,qty:1,price:i.portions[portion]});
+ renderCart()};
+window.chg=(x,d)=>{cart[x].qty+=d;if(cart[x].qty<1)cart.splice(x,1);renderCart()};
+function totals(){const sub=cart.reduce((a,i)=>a+i.price*i.qty,0);
+ let del=MENU?MENU.deliveryCharge:0;
+ if(MENU&&MENU.freeDeliveryAbove>0&&sub>=MENU.freeDeliveryAbove)del=0;
+ if(!cart.length)del=0;return{sub,del,total:sub+del}}
+function renderCart(){const t=totals();
+ $('cartLines').innerHTML=cart.length?cart.map((i,x)=>`<div class="line"><span>${esc(i.name)} (${i.portion})<br><small class="muted">${money(i.price)}</small></span><span class="qty"><button type="button" onclick="chg(${x},-1)">−</button> ${i.qty} <button type="button" onclick="chg(${x},1)">+</button></span><b>${money(i.price*i.qty)}</b></div>`).join(''):'<p class="muted">Tap + on a menu item to add it.</p>';
+ $('subTotal').textContent=money(t.sub);$('delTotal').textContent=t.del?money(t.del):'Free';
+ $('grandTotal').textContent=money(t.total);$('barTotal').textContent=money(t.total);
+ $('barCount').textContent=cart.reduce((a,i)=>a+i.qty,0)+' items · COD';
+}
+$('goCheckout').onclick=()=>$('checkout').scrollIntoView({behavior:'smooth'});
+function waText(){const t=totals();
+ return 'Assalamu alaikum, I want to order:\n'+cart.map(i=>i.qty+' x '+i.name+' ('+i.portion+') — '+money(i.price*i.qty)).join('\n')+
+ '\nDelivery: '+money(t.del)+'\nTotal (COD): '+money(t.total)+
+ '\nName: '+$('cName').value+'\nPhone: '+$('cPhone').value+'\nAddress: '+$('cAddress').value}
+$('waBtn').onclick=()=>{const num=MENU&&MENU.whatsapp;
+ if(!num)return showMsg('WhatsApp number is not set by the restaurant yet.','err');
+ open('https://wa.me/88'+num.replace(/^88/,'')+'?text='+encodeURIComponent(waText()),'_blank')};
+function showMsg(m,cls){const e=$('msg');e.textContent=m;e.className=cls}
+$('checkout').onsubmit=async e=>{e.preventDefault();
+ if(!cart.length)return showMsg('Your cart is empty — add a menu item first.','err');
+ const order={clientOrderId:'web-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),
+  source:'Order page',customer:$('cName').value.trim(),phone:$('cPhone').value.trim(),
+  address:$('cAddress').value.trim(),note:$('cNote').value.trim(),
+  items:cart.map(i=>({id:i.id,name:i.name,portion:i.portion,qty:i.qty}))};
+ const placedTotal=totals().total;
+ try{
+  const res=await fetch(API.base,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+   body:JSON.stringify({action:'placeOrder',code:API.code,key:API.key,order})});
+  const d=await res.json();if(!d.ok)throw new Error(d.error||'failed');
+  cart=[];renderCart();
+  showMsg('✅ Order placed! The restaurant will confirm shortly. Please keep '+money(placedTotal)+' ready — cash on delivery.','ok');
+ }catch(err){showMsg('Could not reach the restaurant system. Please send the order on WhatsApp instead (button below).','err')}
+};
+$('setupForm').onsubmit=async e=>{e.preventDefault();API=parseLink($('apiLinkInput').value);
+ if(!API)return alert('That link does not look right — copy it again from the POS.');
+ try{await loadMenu();$('setup').hidden=true}catch(err){alert('Menu could not load: '+err.message)}};
+(function init(){const q=new URLSearchParams(location.search);
+ API=parseLink(q.get('api')||'');
+ if(!API){$('setup').hidden=false;return}
+ loadMenu().catch(err=>{$('setup').hidden=false});
+})();
+</script></body></html>
